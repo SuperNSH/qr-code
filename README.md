@@ -21,7 +21,7 @@ In the app's directory:
 nsh add nsh-qr-code
 ```
 
-Needs NSH 0.7.1 or later.
+Needs NSH 0.8.0 or later.
 
 TSX code imports from `nsh-qr-code`.
 
