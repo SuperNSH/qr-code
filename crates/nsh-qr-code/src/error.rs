@@ -1,36 +1,20 @@
-//! The errors a call reports. Each has a stable code; a message says what to do.
-
 use std::fmt;
 
-/// What went wrong, as a stable code; see [`QrError::code`].
 #[non_exhaustive]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ErrorKind {
-    /// A QR code was found but its payload could not be read: blur, glare or damage.
     DecodeFailed,
-    /// The payload does not fit a QR code, even at the lowest correction.
     PayloadTooLarge,
-    /// An argument is empty or not allowed, such as a frame whose size does not match its data.
     InvalidArgument,
-    /// The camera permission was denied.
     PermissionDenied,
-    /// No camera is registered on this platform yet; live frames come from the camera repo.
     Unsupported,
-    /// A scan is already running. One scan runs at a time.
     AlreadyRunning,
-    /// The scan was cancelled by a `stop` call.
     Cancelled,
-    /// The scan gave up waiting: `ScanOptions::timeout` passed with no code found.
     Timeout,
-    /// The frame source stopped feeding frames.
     FrameSourceClosed,
-    /// The platform or frame source failed; `status` holds its own code where it gives one.
     Backend,
 }
 
-/// A failed call.
-///
-/// `Display` prints the stable code. Neither the error nor its message holds user data.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[error("{}", .kind.code())]
 pub struct QrError {
@@ -39,41 +23,34 @@ pub struct QrError {
 }
 
 impl QrError {
-    /// An error of `kind`, with no platform status.
     pub fn new(kind: ErrorKind) -> Self {
         Self { kind, status: None }
     }
 
-    /// The same error, carrying the platform's own status code.
     #[must_use]
     pub fn with_status(mut self, status: i64) -> Self {
         self.status = Some(status);
         self
     }
 
-    /// What went wrong.
     pub fn kind(&self) -> ErrorKind {
         self.kind
     }
 
-    /// The platform's status code, when the platform gave one.
     pub fn status(&self) -> Option<i64> {
         self.status
     }
 
-    /// The stable code, such as `ERR_QR_CANCELLED`. Apps match on this.
     pub fn code(&self) -> &'static str {
         self.kind.code()
     }
 
-    /// What to do about it, in one sentence.
     pub fn message(&self) -> &'static str {
         self.kind.message()
     }
 }
 
 impl ErrorKind {
-    /// The stable code of this kind.
     pub fn code(self) -> &'static str {
         match self {
             ErrorKind::DecodeFailed => "ERR_QR_DECODE_FAILED",
@@ -89,7 +66,6 @@ impl ErrorKind {
         }
     }
 
-    /// What to do about it, in one sentence.
     pub fn message(self) -> &'static str {
         match self {
             ErrorKind::DecodeFailed => {

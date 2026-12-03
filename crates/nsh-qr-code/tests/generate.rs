@@ -1,5 +1,3 @@
-//! Generation rules: payload boundaries, the automatic ECC pick, round trips through decode, the SVG.
-
 mod common;
 
 use common::frame_of;
@@ -13,15 +11,12 @@ fn generate_rejects_empty_data() {
 }
 
 #[test]
-// The options are non-exhaustive, so a test outside the crate sets its fields one by one.
 #[allow(clippy::field_reassign_with_default)]
 fn generate_rejects_payload_too_large() {
-    // 2953 bytes is the most any QR code carries (version 40 at Low); one more fits nowhere.
     let error = generate(&[b'x'; 2954], &GenerateOptions::default()).unwrap_err();
     assert_eq!(error.kind(), ErrorKind::PayloadTooLarge);
     assert_eq!(error.code(), "ERR_QR_PAYLOAD_TOO_LARGE");
 
-    // High tops out at 1273 bytes on the same version-40 grid.
     let mut high = GenerateOptions::default();
     high.ec_level = Some(EccLevel::High);
     let error = generate(&[b'x'; 1274], &high).unwrap_err();
@@ -48,7 +43,6 @@ fn generate_picks_ec_by_payload_length() {
 }
 
 #[test]
-// The options are non-exhaustive, so a test outside the crate sets its fields one by one.
 #[allow(clippy::field_reassign_with_default)]
 fn round_trip_each_ec_level() {
     for level in [
@@ -80,10 +74,8 @@ fn round_trip_each_ec_level() {
 }
 
 #[test]
-// The options are non-exhaustive, so a test outside the crate sets its fields one by one.
 #[allow(clippy::field_reassign_with_default)]
 fn svg_contains_quiet_zone_and_matrix() {
-    // Without a quiet zone the drawing is exactly the module grid.
     let mut plain = GenerateOptions::default();
     plain.quiet_zone = 0;
     let bare = generate(b"svg", &plain).expect("the payload fits");
@@ -92,14 +84,12 @@ fn svg_contains_quiet_zone_and_matrix() {
     assert!(bare_svg.contains("</svg>"));
     assert!(bare_svg.contains(&format!("viewBox=\"0 0 {side} {side}\"", side = bare.size)));
 
-    // The default adds four white modules on every side, and one unit square per dark module.
     let matrix = generate(b"svg", &GenerateOptions::default()).expect("the payload fits");
     let side = matrix.size + 2 * 4;
     let svg = matrix.to_svg();
     assert!(svg.contains(&format!("width=\"{side}\"")));
     assert!(svg.contains(&format!("height=\"{side}\"")));
     assert!(svg.contains(&format!("viewBox=\"0 0 {side} {side}\"")));
-    // qrcode 0.14 draws one path rectangle per dark module, as `M<x> <y>h1v1H<x>`.
     let dark = matrix.modules.iter().filter(|module| **module).count();
     assert_eq!(svg.matches("h1v1H").count(), dark);
 }

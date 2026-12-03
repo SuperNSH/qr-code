@@ -1,11 +1,3 @@
-//! Web: `navigator.permissions.query({name: "camera"})` reads the state and `getUserMedia`
-//! asks for it; the browser's own prompt is the only UI.
-//!
-//! Chrome reports "prompt" until the first ask and Firefox rejects the camera descriptor
-//! outright, so anything but granted or denied reads `Undetermined`. `getUserMedia`'s promise
-//! settles when the user answers that prompt, so these futures never hang on their own; on
-//! wasm32 the TypeScript layer owns the timeout watchdog, as in biometrics.
-
 use std::sync::Arc;
 
 use wasm_bindgen::{JsCast, JsValue};
@@ -19,7 +11,6 @@ use crate::{
 
 pub(crate) struct NativeBackend;
 
-/// `{name: "camera"}` as a plain object; web-sys's `PermissionName` enum carries no camera.
 fn camera_descriptor() -> Option<js_sys::Object> {
     let descriptor = js_sys::Object::new();
     js_sys::Reflect::set(
@@ -31,8 +22,6 @@ fn camera_descriptor() -> Option<js_sys::Object> {
     Some(descriptor)
 }
 
-/// Reads the browser's own answer: NotAllowedError is the user's denial, anything else is the
-/// platform failing.
 fn permission_error(error: JsValue) -> QrError {
     let denied = js_sys::Reflect::get(&error, &JsValue::from("name"))
         .ok()
@@ -73,8 +62,6 @@ impl Backend for NativeBackend {
             Ok(match state {
                 web_sys::PermissionState::Granted => PermissionState::Granted,
                 web_sys::PermissionState::Denied => PermissionState::Denied,
-                // wasm-bindgen exports enums non_exhaustive with a hidden __Invalid variant;
-                // the wildcard (prompt and any future variant) is required to compile.
                 _ => PermissionState::Undetermined,
             })
         })
@@ -97,7 +84,6 @@ impl Backend for NativeBackend {
             let Ok(stream) = stream.dyn_into::<web_sys::MediaStream>() else {
                 return Err(QrError::new(ErrorKind::Backend));
             };
-            // The prompt answered; stopping the tracks releases the camera right away.
             for track in stream.get_tracks().iter() {
                 if let Some(track) = track.dyn_ref::<web_sys::MediaStreamTrack>() {
                     track.stop();
@@ -107,7 +93,6 @@ impl Backend for NativeBackend {
         })
     }
 
-    /// No frame source ships here: live frames come from the camera repo, SuperNSH/nsh-camera.
     fn frame_source(&self) -> BackendFuture<'_, Result<Option<Arc<dyn FrameSource>>, QrError>> {
         Box::pin(async { Ok(None) })
     }

@@ -1,5 +1,3 @@
-//! Making QR codes, through `qrcode`.
-
 use qrcode::{
     types::QrError as EncodeError,
     {QrCode, Version},
@@ -10,17 +8,8 @@ use crate::{
     options::{EccLevel, GenerateOptions, QrMatrix},
 };
 
-/// The largest quiet zone `generate` accepts: qrcode's renderer draws (size + 2 * quiet_zone)
-/// squared modules, so past this the border alone ties up the caller for hours.
 const MAX_QUIET_ZONE: u32 = 100;
 
-/// The QR code for `data`.
-///
-/// Empty data is refused with `ERR_QR_INVALID_ARGUMENT`; data no QR code can hold with
-/// `ERR_QR_PAYLOAD_TOO_LARGE`. With no `ec_level` asked for, the payload's length picks one:
-/// up to 255 bytes High, up to 1071 Medium, longer Low — smaller payloads get the strongest
-/// correction, and past those sizes the stronger levels stop fitting the versions that still
-/// scan reliably.
 pub fn generate(data: &[u8], options: &GenerateOptions) -> Result<QrMatrix, QrError> {
     if data.is_empty() {
         return Err(QrError::new(ErrorKind::InvalidArgument));
@@ -33,8 +22,6 @@ pub fn generate(data: &[u8], options: &GenerateOptions) -> Result<QrMatrix, QrEr
         QrCode::with_error_correction_level(data, ec_level.to_qrcode()).map_err(encode_error)?;
     let version = match code.version() {
         Version::Normal(version) => version as u8,
-        // with_error_correction_level builds normal codes only; a micro one would be a bug in
-        // the encoder, and this call reports it instead of panicking.
         Version::Micro(_) => return Err(QrError::new(ErrorKind::Backend)),
     };
     let modules: Vec<bool> = code
@@ -51,7 +38,6 @@ pub fn generate(data: &[u8], options: &GenerateOptions) -> Result<QrMatrix, QrEr
     ))
 }
 
-/// The correction a payload of `len` bytes gets when none was asked for.
 pub(crate) fn auto_ecc(len: usize) -> EccLevel {
     if len <= 255 {
         EccLevel::High
@@ -62,8 +48,6 @@ pub(crate) fn auto_ecc(len: usize) -> EccLevel {
     }
 }
 
-/// What an encoder refusal reports: too much data is the caller's payload; anything else is
-/// the encoder failing on input it should take.
 fn encode_error(error: EncodeError) -> QrError {
     match error {
         EncodeError::DataTooLong => QrError::new(ErrorKind::PayloadTooLarge),
@@ -88,7 +72,6 @@ mod tests {
 
     #[test]
     fn data_no_code_can_hold_is_too_large() {
-        // 3000 bytes pick Low, whose largest code holds 2953.
         let error = generate(&[7; 3000], &GenerateOptions::default()).unwrap_err();
         assert_eq!(error.kind(), ErrorKind::PayloadTooLarge);
     }
@@ -117,7 +100,6 @@ mod tests {
     #[test]
     fn the_matrix_matches_its_version() {
         let matrix = matrix_for(b"A");
-        // A version-1 code is 21 modules across.
         assert_eq!(matrix.version, 1);
         assert_eq!(matrix.size, 21);
         assert_eq!(matrix.modules.len(), 21 * 21);

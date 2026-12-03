@@ -1,4 +1,3 @@
-/** The codes a QR rejection carries. Apps match on `code`. */
 export type QrErrorCode =
   | "ERR_QR_DECODE_FAILED"
   | "ERR_QR_PAYLOAD_TOO_LARGE"
@@ -11,7 +10,6 @@ export type QrErrorCode =
   | "ERR_QR_FRAME_SOURCE_CLOSED"
   | "ERR_QR_BACKEND";
 
-/** Same wording as the Rust crate's messages. */
 const MESSAGES: Record<QrErrorCode, string> = {
   ERR_QR_DECODE_FAILED: "A QR code was found but its payload could not be read. Try a clearer frame.",
   ERR_QR_PAYLOAD_TOO_LARGE: "The payload does not fit a QR code. Shorten it or lower the error correction.",
@@ -27,7 +25,6 @@ const MESSAGES: Record<QrErrorCode, string> = {
 
 const KNOWN = new Set<string>(Object.keys(MESSAGES));
 
-/** A rejection of the QR API. `code` is the stable name; the message says what to do. */
 export class QrError extends Error {
   readonly code: QrErrorCode;
 
@@ -38,16 +35,10 @@ export class QrError extends Error {
   }
 }
 
-/** The error for a known code. */
 export function qrError(code: QrErrorCode): QrError {
   return new QrError(code);
 }
 
-/**
- * Turns whatever the native side or a frame source threw into a coded `QrError`. A host's rejection
- * carries `ERR_NSH_HOST_ERROR`, and its message starts with the code, as `ERR_QR_TIMEOUT: text`.
- * Anything unknown is a backend failure.
- */
 export function asQrError(error: unknown): QrError {
   if (error instanceof QrError) return error;
   const raw = (error ?? {}) as { code?: unknown; message?: unknown };

@@ -2,7 +2,6 @@ import { expect, test } from "nsh/test";
 import { decodeFrame, generate, type Frame } from "../src";
 import { twoCodeFrame } from "./helpers";
 
-/** A frame of one plain shade: no finder patterns, no codes. */
 function blank(shade: number): Frame {
   const luma = new Uint8Array(64 * 64).fill(shade);
   return { width: 64, height: 64, luma };

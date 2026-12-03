@@ -1,7 +1,6 @@
 import { expect, test } from "nsh/test";
 import { QrError, asQrError, qrError, type QrErrorCode } from "../src";
 
-/** The Rust crate's table of codes and messages, word for word. */
 const CODES: [QrErrorCode, string][] = [
   ["ERR_QR_DECODE_FAILED", "A QR code was found but its payload could not be read. Try a clearer frame."],
   ["ERR_QR_PAYLOAD_TOO_LARGE", "The payload does not fit a QR code. Shorten it or lower the error correction."],

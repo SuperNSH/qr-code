@@ -10,7 +10,6 @@ import {
 } from "../src";
 import { codeFrame } from "./helpers";
 
-/** A source whose frame never arrives: a scan parks on it until stopped or timed out. */
 function stuckSource(): FrameSource {
   return {
     nextFrame: () => new Promise(() => {}),
@@ -41,7 +40,6 @@ test("stop_resolves_cancelled", async () => {
   const first = scanner.scan();
   expect(await scanner.stop()).toBe(true);
   await expect(first).rejects.toMatchObject({ code: "ERR_QR_CANCELLED" });
-  // The stopped scan's slot is free again, and the second stop has nothing to stop.
   expect(await scanner.stop()).toBe(false);
 });
 
@@ -53,7 +51,6 @@ test("stop_without_scan_returns_false", async () => {
 test("timeout_resolves_timeout", async () => {
   const scanner = new QrScanner({ backend: memoryBackend({ frameSource: stuckSource() }) });
   await expect(scanner.scan({ timeoutMs: 5 })).rejects.toMatchObject({ code: "ERR_QR_TIMEOUT" });
-  // The timeout freed the gate: another scan runs, and stop ends it as cancelled.
   const next = scanner.scan();
   await expect(scanner.scan()).rejects.toMatchObject({ code: "ERR_QR_ALREADY_RUNNING" });
   expect(await scanner.stop()).toBe(true);
@@ -77,7 +74,6 @@ test("memory_backend_permission_round_trip", async () => {
     expect(backend.permissionRequests()).toBe(1);
   }
 
-  // A backend failure keeps its code on the way out.
   const failing: QrBackend = {
     cameraPermission: async () => {
       throw qrError("ERR_QR_PERMISSION_DENIED");

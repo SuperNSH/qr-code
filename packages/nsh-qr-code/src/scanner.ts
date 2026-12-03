@@ -7,10 +7,6 @@ import { rustBackend } from "./rust";
 
 type Outcome = { ok: true; value: DecodedQr } | { ok: false; error: QrError };
 
-/**
- * A scan over a frame source, as the Rust crate names it. It runs on the Rust crate unless it is
- * given another backend. One scan runs at a time, and each call resolves exactly once.
- */
 export class QrScanner {
   private readonly backend: QrBackend;
   private busy = false;
@@ -28,13 +24,6 @@ export class QrScanner {
     return this.backend.requestCameraPermission();
   }
 
-  /**
-   * Scans until a frame holds a readable QR code and resolves it. Empty and undecodable frames are
-   * ordinary frames and keep the scan going; a source that stopped feeding frames ends it with
-   * `ERR_QR_FRAME_SOURCE_CLOSED`. A second call while one runs rejects with
-   * `ERR_QR_ALREADY_RUNNING`, a timeout with `ERR_QR_TIMEOUT`, and a zero or invalid `timeoutMs`
-   * with `ERR_QR_INVALID_ARGUMENT`.
-   */
   scan(options: ScanOptions = {}): Promise<DecodedQr> {
     if (options.timeoutMs !== undefined && !(options.timeoutMs > 0)) {
       return Promise.reject(qrError("ERR_QR_INVALID_ARGUMENT"));
@@ -51,11 +40,9 @@ export class QrScanner {
         const open = source;
         source = null;
         if (open === null) return;
-        // The scan is over: the source must stop feeding frames nobody reads.
         try {
           open.cancel();
         } catch {
-          // A cancel that throws is the source's own failure to stop; the scan is settled either way.
         }
       };
       const settle = (outcome: Outcome) => {
@@ -90,7 +77,6 @@ export class QrScanner {
         }
         source = open;
         if (settled) {
-          // A timeout or a stop won before the source opened; it still has to be told to stop.
           stopSource();
           return;
         }
@@ -108,7 +94,6 @@ export class QrScanner {
             found = await decodeFrame(frame);
           } catch (error: unknown) {
             const coded = asQrError(error);
-            // Blur, rotation and low light are ordinary frames: a code that will not read is tried again on the next frame.
             if (coded.code === "ERR_QR_DECODE_FAILED") continue;
             settle({ ok: false, error: coded });
             return;
@@ -123,14 +108,9 @@ export class QrScanner {
     });
   }
 
-  /**
-   * Cancels the running scan. The pending `scan` rejects with `ERR_QR_CANCELLED`. Resolves `true`
-   * when a scan was running; a second stop resolves `false`.
-   */
   async stop(): Promise<boolean> {
     const busy = this.busy;
     const waiting = this.waiting;
-    // The gate opens at once: the cancelled scan's loop is dead and cannot settle again.
     this.waiting = null;
     this.busy = false;
     waiting?.({ ok: false, error: qrError("ERR_QR_CANCELLED") });

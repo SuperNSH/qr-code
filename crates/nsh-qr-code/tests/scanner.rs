@@ -1,5 +1,3 @@
-//! `QrScanner` through the fake backend: one scan at a time, the first code wins, stop, timeout.
-
 mod common;
 
 use std::{
@@ -17,7 +15,6 @@ use nsh_qr_code::{
     QrError, QrScanner, ScanOptions,
 };
 
-/// Runs on a single thread: the crate's boxed futures are not `Send`, so scans spawn locally.
 fn run<F: Future>(future: F) -> F::Output {
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_time()
@@ -26,7 +23,6 @@ fn run<F: Future>(future: F) -> F::Output {
     tokio::task::LocalSet::new().block_on(&runtime, future)
 }
 
-/// Yields until `ready` holds, so a spawned scan has reached its frame source.
 async fn settle(ready: impl Fn() -> bool) {
     for _ in 0..1000 {
         if ready() {
@@ -37,7 +33,6 @@ async fn settle(ready: impl Fn() -> bool) {
     panic!("the scan never started");
 }
 
-/// A source whose frame never arrives: a scan parks on it until stop or its timeout ends it.
 #[derive(Clone, Default)]
 struct SilentFrameSource {
     calls: Arc<AtomicUsize>,
@@ -128,7 +123,6 @@ fn stop_resolves_cancelled_and_returns_true() {
         assert_eq!(error.code(), "ERR_QR_CANCELLED");
         assert!(!scanner.stop().await.expect("no scan is running any more"));
 
-        // The gate is free again, so a scan with frames resolves the next code.
         fake.set_frame_source(Some(Arc::new(FakeFrameSource::new(vec![code_frame(
             b"after the stop",
         )]))));
@@ -194,7 +188,6 @@ fn scan_without_camera_is_unsupported() {
             .unwrap_err();
         assert_eq!(error.kind(), ErrorKind::Unsupported);
 
-        // A registered backend with no frame source is just as camera-less.
         let scanner = QrScanner::with_backend(FakeBackend::new());
         let error = scanner.scan(&scan_options(None)).await.unwrap_err();
         assert_eq!(error.kind(), ErrorKind::Unsupported);

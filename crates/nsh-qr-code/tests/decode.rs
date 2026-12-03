@@ -1,5 +1,3 @@
-//! `decode_frame`: frames without codes, payloads destroyed past ECC, several codes, rotation, raw bytes.
-
 mod common;
 
 use common::{qr_frame, two_code_frame};
@@ -18,11 +16,10 @@ fn decode_frame_without_codes_is_empty() {
 fn decode_corrupt_code_reports_decode_failed() {
     let scale = 4;
     let quiet_zone = 4;
-    let options = GenerateOptions::default(); // one byte picks High and a version-1 grid
+    let options = GenerateOptions::default();
     let matrix = generate(b"z", &options).expect("the payload fits");
     let mut frame = qr_frame(b"z", &options, scale);
 
-    // Flip every module between the finder patterns: the grid is still found, its payload is gone.
     for y in 0..matrix.size {
         for x in 8..matrix.size - 8 {
             for dy in 0..scale {
@@ -70,12 +67,10 @@ fn decode_non_utf8_keeps_bytes() {
     let decoded = decode_frame(&frame).expect("the code decodes");
     assert_eq!(decoded.len(), 1);
     assert_eq!(decoded[0].bytes, payload);
-    // The text is lossy where the bytes are not UTF-8, and the raw bytes survive alongside it.
     assert!(decoded[0].text.contains('\u{FFFD}'));
     assert_eq!(decoded[0].text, String::from_utf8_lossy(&payload));
 }
 
-/// The frame turned a quarter turn clockwise: every row becomes a column.
 fn rotate_quarter_turn(frame: &Frame) -> Frame {
     let (width, height) = (frame.width, frame.height);
     let mut luma = vec![0u8; width * height];

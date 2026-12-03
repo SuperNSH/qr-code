@@ -3,17 +3,12 @@ import { qrError } from "./errors";
 import type { Frame, FrameSource } from "./frames";
 import type { PermissionState } from "./options";
 
-/** The answers a memory backend gives. Each call answers what the config says. */
 export interface MemoryQrConfig {
-  /** What `cameraPermission` reports. Default "granted". */
   cameraPermission?: PermissionState;
-  /** The source `frameSource` hands out. Default none. */
   frameSource?: FrameSource | null;
-  /** Called on each `cameraPermission` read, so a test can count them. */
   onPermissionRead?: () => void;
 }
 
-/** A backend the test drives: it states the permission and hands out its source. */
 export interface MemoryQrBackend extends QrBackend {
   setPermission(value: PermissionState): void;
   setFrameSource(source: FrameSource | null): void;
@@ -22,7 +17,6 @@ export interface MemoryQrBackend extends QrBackend {
   frameSourceCalls(): number;
 }
 
-/** A memory backend, for tests and for apps that run without a camera. */
 export function memoryBackend(config: MemoryQrConfig = {}): MemoryQrBackend {
   let permission = config.cameraPermission ?? "granted";
   let source: FrameSource | null = config.frameSource ?? null;
@@ -56,17 +50,12 @@ export function memoryBackend(config: MemoryQrConfig = {}): MemoryQrBackend {
   };
 }
 
-/** A frame source a test reads: it counts its calls and reports when it closed. */
 export interface FakeFrameSource extends FrameSource {
   nextFrameCalls(): number;
   cancels(): number;
   closed(): boolean;
 }
 
-/**
- * Feeds the given frames in order, then keeps rejecting with `ERR_QR_FRAME_SOURCE_CLOSED`.
- * `cancel` closes it at once, queued frames or not.
- */
 export function fakeFrameSource(frames: Frame[]): FakeFrameSource {
   const queue = [...frames];
   let calls = 0;

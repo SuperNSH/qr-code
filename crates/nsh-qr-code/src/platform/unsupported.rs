@@ -1,5 +1,3 @@
-//! A target with no camera bridge: the permission reads unasked, and no camera registers.
-
 use std::{future::ready, sync::Arc};
 
 use crate::{

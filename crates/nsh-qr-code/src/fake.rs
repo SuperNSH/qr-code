@@ -1,6 +1,3 @@
-//! A backend and a frame source with scripted answers. Tests use them, and so can an app
-//! that runs without a camera.
-
 use std::{
     collections::VecDeque,
     future::ready,
@@ -13,7 +10,6 @@ use crate::{
     frame::{Frame, FrameFuture, FrameSource},
 };
 
-/// A backend whose permission and frame source a test sets. Clones share one state.
 #[derive(Clone)]
 pub struct FakeBackend {
     state: Arc<Mutex<FakeState>>,
@@ -27,14 +23,12 @@ struct FakeState {
 }
 
 impl Default for FakeBackend {
-    /// A backend with the permission unasked and no camera registered.
     fn default() -> Self {
         Self::new()
     }
 }
 
 impl FakeBackend {
-    /// A backend with the permission unasked and no camera registered.
     pub fn new() -> Self {
         Self {
             state: Arc::new(Mutex::new(FakeState {
@@ -50,22 +44,18 @@ impl FakeBackend {
         self.state.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    /// Sets what both permission calls answer.
     pub fn set_camera_permission(&self, answer: Result<PermissionState, QrError>) {
         self.lock().permission = answer;
     }
 
-    /// Sets the camera the backend hands out; `None` registers no camera.
     pub fn set_frame_source(&self, source: Option<Arc<dyn FrameSource>>) {
         self.lock().frame_source = source;
     }
 
-    /// How many times the permission was read without asking.
     pub fn permission_reads(&self) -> usize {
         self.lock().permission_reads
     }
 
-    /// How many times the permission was asked for.
     pub fn requests(&self) -> usize {
         self.lock().requests
     }
@@ -96,7 +86,6 @@ impl Backend for FakeBackend {
     }
 }
 
-/// A frame source that feeds a queue of frames, then answers closed. Clones share one state.
 #[derive(Clone)]
 pub struct FakeFrameSource {
     state: Arc<Mutex<FakeSourceState>>,
@@ -109,8 +98,6 @@ struct FakeSourceState {
 }
 
 impl FakeFrameSource {
-    /// A source that feeds `frames` in order; when they run out, or after a `cancel`, it
-    /// answers `ERR_QR_FRAME_SOURCE_CLOSED`.
     pub fn new(frames: Vec<Frame>) -> Self {
         Self {
             state: Arc::new(Mutex::new(FakeSourceState {
@@ -125,7 +112,6 @@ impl FakeFrameSource {
         self.state.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    /// How many frames were asked for.
     pub fn next_frame_calls(&self) -> usize {
         self.lock().nexts
     }
@@ -149,7 +135,6 @@ impl FrameSource for FakeFrameSource {
     }
 
     fn cancel(&self) {
-        // One close serves every later call; cancelling twice changes nothing.
         self.lock().closed = true;
     }
 }
@@ -204,7 +189,6 @@ mod tests {
         backend.set_frame_source(Some(Arc::new(FakeFrameSource::new(Vec::new()))));
         let scanner = QrScanner::with_backend(backend);
         run(async {
-            // The empty fake source closes at once: the scan sees the registered camera.
             let error = scanner.scan(&ScanOptions::default()).await.unwrap_err();
             assert_eq!(error.kind(), ErrorKind::FrameSourceClosed);
         });
@@ -221,7 +205,6 @@ mod tests {
             assert_eq!(source.next_frame().await.expect("frame 2").luma, vec![255]);
             let closed = source.next_frame().await.unwrap_err();
             assert_eq!(closed.kind(), ErrorKind::FrameSourceClosed);
-            // A closed source keeps answering closed, one answer per call.
             let again = source.next_frame().await.unwrap_err();
             assert_eq!(again.kind(), ErrorKind::FrameSourceClosed);
             assert_eq!(source.next_frame_calls(), 4);

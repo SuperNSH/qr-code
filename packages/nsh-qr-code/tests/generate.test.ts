@@ -8,9 +8,7 @@ test("generate_rejects_empty_data", async () => {
 });
 
 test("generate_rejects_payload_too_large", async () => {
-  // 2953 bytes is the most any QR code carries (version 40 at Low); one more fits nowhere.
   expect((await rejectionOf(() => generate("x".repeat(2954)))).code).toBe("ERR_QR_PAYLOAD_TOO_LARGE");
-  // High tops out at 1273 bytes on the same version-40 grid.
   expect((await rejectionOf(() => generate("x".repeat(1274), { ecLevel: "high" }))).code).toBe(
     "ERR_QR_PAYLOAD_TOO_LARGE",
   );
@@ -47,21 +45,18 @@ test("round_trip_generate_then_decode", async () => {
 });
 
 test("to_svg_matches_matrix", async () => {
-  // Without a quiet zone the drawing is exactly the module grid.
   const bare = await generate("svg", { quietZone: 0 });
   const bareSvg = bare.toSvg();
   expect(bareSvg.includes("<svg")).toBe(true);
   expect(bareSvg.includes("</svg>")).toBe(true);
   expect(bareSvg.includes(`viewBox="0 0 ${bare.size} ${bare.size}"`)).toBe(true);
 
-  // The default adds four white modules on every side, and one path rectangle per dark module.
   const matrix = await generate("svg");
   const side = matrix.size + 8;
   const svg = matrix.toSvg();
   expect(svg.includes(`width="${side}"`)).toBe(true);
   expect(svg.includes(`height="${side}"`)).toBe(true);
   expect(svg.includes(`viewBox="0 0 ${side} ${side}"`)).toBe(true);
-  // The crate's renderer draws each dark module as one `M<x> <y>h1v1H<x>` subpath, as in Rust.
   const dark = matrix.modules.filter(Boolean).length;
   expect(svg.split("h1v1H").length - 1).toBe(dark);
 });

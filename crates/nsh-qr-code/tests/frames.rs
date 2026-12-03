@@ -1,5 +1,3 @@
-//! `Frame` owns its size rule: the luma must cover exactly width * height, and the area must not be zero.
-
 use nsh_qr_code::{ErrorKind, Frame};
 
 #[test]

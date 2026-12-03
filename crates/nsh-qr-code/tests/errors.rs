@@ -1,5 +1,3 @@
-//! Every kind's stable code and message. The TS package mirrors this table word for word.
-
 use nsh_qr_code::{ErrorKind, QrError};
 
 const ALL_KINDS: [(ErrorKind, &str, &str); 10] = [

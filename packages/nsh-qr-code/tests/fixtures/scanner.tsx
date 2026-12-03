@@ -11,7 +11,6 @@ function App() {
     onCodeScanned: (code) => codes.set([...codes(), code.text]),
   });
   const start = async () => {
-    // One frame, one code: the scan ends after reporting it, and the text settles on it.
     backend.setFrameSource(fakeFrameSource([await codeFrame("first-code")]));
     scanner.start();
   };
