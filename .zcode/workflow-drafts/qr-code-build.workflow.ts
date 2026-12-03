@@ -1,8 +1,3 @@
-// Build nsh-qr-code: QR decode + generate in a Rust crate and a TypeScript package,
-// laid out like SuperNSH/biometrics, with a FrameSource trait for the camera repo,
-// per-platform bridges, and CI for both halves. Eight areas run their own chains in
-// parallel; the brief's five gates run once at the join with a bounded fix loop.
-
 export const meta = {
   name: "nsh-qr-code capability build",
   description:
@@ -29,12 +24,11 @@ async function specialist(name: string, fallback: string): Promise<{ persona: st
     try {
       const raw = await files.read(p);
       return { persona: adapter + raw.replace(/^---\n[\s\S]*?\n---\n/, "").trim(), source: p };
-    } catch { /* try next source */ }
+    } catch { }
   }
   return { persona: fallback, source: "fallback" };
 }
 
-// The frozen API contract. Every area implements exactly this; no renames anywhere.
 const CONTRACT = `
 FROZEN CONTRACT (every area implements exactly these names and behaviors; no renames):
 
@@ -173,8 +167,6 @@ Return {done, summary, contractLine, blockers?}: contractLine must be one senten
 VERBATIM from your specialist contract that most shaped the work.
 `;
 
-// The pinned test names. docs/goals.md maps every edge case to these; the tests area
-// implements exactly these.
 const RUST_TEST_NAMES = `
 crates/nsh-qr-code/tests/errors.rs: every_kind_has_its_code_and_message
 crates/nsh-qr-code/tests/frames.rs: frame_rejects_size_mismatch, frame_rejects_zero_area
@@ -204,11 +196,8 @@ packages/nsh-qr-code/tests/scanner.test.ts: scan_returns_first_code,
 packages/nsh-qr-code/tests/hooks.test.tsx: use_qr_scanner_reports_codes`;
 
 interface AuditFinding {
-  /** Workspace-relative path, with a line when it applies. */
   where: string;
-  /** One sentence: what is wrong, not how to fix it. */
   problem: string;
-  /** How much it matters. Reserve "high" for a crash, a hang, or a wrong result. */
   severity: "low" | "medium" | "high";
 }
 
@@ -217,26 +206,18 @@ interface AuditFindings {
 }
 
 interface ImplResult {
-  /** True when the area's own files are written and its scoped check (if any) was left green. */
   done: boolean;
-  /** Two or three sentences on what was built. */
   summary: string;
-  /** One sentence copied verbatim from the specialist contract. */
   contractLine: string;
-  /** Anything that blocks this area and needs a decision. */
   blockers?: string[];
 }
 
 interface AreaOutcome {
   name: string;
   status: "done" | "failed";
-  /** What was implemented, or what failed. */
   summary: string;
-  /** False when the audit cap hit with findings still open. */
   converged: boolean;
-  /** Audit rounds actually used. */
   rounds: number;
-  /** False when the contractLine check could not confirm the specialist body arrived. */
   personaVerified: boolean;
   notes: string[];
 }
@@ -247,7 +228,6 @@ interface AreaPlan {
   headline: string;
   ask: string;
   auditLens: string;
-  /** Scoped deterministic cargo checks, run before each audit ask. */
   check?: Array<{ args: string[]; timeoutMs: number }>;
 }
 
