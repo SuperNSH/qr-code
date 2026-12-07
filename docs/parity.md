@@ -9,7 +9,7 @@ Status vocabulary:
 - **out of scope: QR only** — rides on multi-symbology support this library never has.
 - **no equivalent** — a reference state our design cannot express.
 
-Rust names are `snake_case` in `crates/nsh-qr-code`; TS names are the camelCase mirrors in `packages/nsh-qr-code` (`scan`, `stop`, `cameraPermission`, `requestCameraPermission`, `decodeFrame`, `generate`, `toSvg`, `memoryBackend`, `rustBackend`, `useQrScanner`).
+Rust names are `snake_case` in `src/`; TS names are the camelCase mirrors in `tsx/` (`scan`, `stop`, `cameraPermission`, `requestCameraPermission`, `decodeFrame`, `generate`, `toSvg`, `memoryBackend`, `rustBackend`, `useQrScanner`).
 
 ## mobile_scanner
 
