@@ -1,5 +1,5 @@
 import { expect, test } from "nsh/test";
-import { decodeFrame, generate, type EccLevel } from "../src";
+import { decodeFrame, generate, type EccLevel } from "nsh-qr-code";
 import { frameOf, rejectionOf } from "./helpers";
 
 test("generate_rejects_empty_data", async () => {

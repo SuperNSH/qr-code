@@ -7,7 +7,7 @@ import {
   type FrameSource,
   type PermissionState,
   type QrBackend,
-} from "../src";
+} from "nsh-qr-code";
 import { codeFrame } from "./helpers";
 
 function stuckSource(): FrameSource {

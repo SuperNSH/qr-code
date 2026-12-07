@@ -1,0 +1,8 @@
+{
+  "name": "nsh-qr-code rust",
+  "id": "dev.supernsh.qrcode.rust",
+  "version": "0.1.0",
+  "build": 1,
+  "rust": ".",
+  "root": "App"
+}

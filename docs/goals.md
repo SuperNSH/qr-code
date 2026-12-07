@@ -50,7 +50,7 @@ Every failure is one of these kinds, with a stable code an app can match on. `Di
 
 ## Edge cases
 
-Every case maps to a named test, listed verbatim. Rust tests live in `crates/nsh-qr-code/tests/`, TypeScript tests in `packages/nsh-qr-code/tests/`.
+Every case maps to a named test, listed verbatim. Rust tests live in `tests/`, TypeScript tests in `examples/tsx-app/tests/`.
 
 | Case | Behavior | Test |
 |---|---|---|

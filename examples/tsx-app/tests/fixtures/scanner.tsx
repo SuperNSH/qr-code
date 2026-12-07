@@ -1,5 +1,5 @@
 import { mount, signal, Text, View } from "nsh";
-import { fakeFrameSource, memoryBackend, QrScanner, useQrScanner } from "../../src";
+import { fakeFrameSource, memoryBackend, QrScanner, useQrScanner } from "nsh-qr-code";
 import { codeFrame } from "../helpers";
 
 const codes = signal<string[]>([]);

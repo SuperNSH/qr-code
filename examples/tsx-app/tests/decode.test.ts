@@ -1,5 +1,5 @@
 import { expect, test } from "nsh/test";
-import { decodeFrame, generate, type Frame } from "../src";
+import { decodeFrame, generate, type Frame } from "nsh-qr-code";
 import { twoCodeFrame } from "./helpers";
 
 function blank(shade: number): Frame {

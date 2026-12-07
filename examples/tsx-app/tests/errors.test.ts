@@ -1,5 +1,5 @@
 import { expect, test } from "nsh/test";
-import { QrError, asQrError, qrError, type QrErrorCode } from "../src";
+import { QrError, asQrError, qrError, type QrErrorCode } from "nsh-qr-code";
 
 const CODES: [QrErrorCode, string][] = [
   ["ERR_QR_DECODE_FAILED", "A QR code was found but its payload could not be read. Try a clearer frame."],
