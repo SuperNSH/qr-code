@@ -7,7 +7,7 @@ What it does:
 - Decodes every QR code in one luma frame: bytes, lossy text, error-correction level, version and corners. A still image decodes the same way once it is a frame.
 - Generates QR codes as a module matrix or an SVG with a quiet zone, picking the error-correction level by payload length when the caller does not: High up to 255 bytes, Medium up to 1071, Low above.
 - Scans one code at a time over a `FrameSource`: `stop` resolves the scan with `ERR_QR_CANCELLED`, a timeout ends it with `ERR_QR_TIMEOUT`, and a second concurrent scan gets `ERR_QR_ALREADY_RUNNING`. Each call resolves exactly once.
-- Bridges camera permission on Apple, Android, Windows, Linux and the web.
+- Bridges camera permission on Apple and Android, asks the web's Permissions API, and reports `granted` where the platform has no prompt (Windows, Linux).
 
 No code in this repo captures frames. The `FrameSource` trait is the seam, and the camera repo ([SuperNSH/nsh-camera](https://github.com/SuperNSH/nsh-camera)) implements it for live capture. Until a backend registers a frame source, a scan answers `ERR_QR_UNSUPPORTED`. The tests scan fake frame sources.
 
@@ -112,8 +112,8 @@ scanner.scan({ timeoutMs: 10000 }).then(
 |---|---|---|---|
 | iOS, macOS | `AVCaptureDevice` through `objc2-av-foundation` | `FrameSource` from the camera repo | Builds in CI |
 | Android | `ContextCompat.checkSelfPermission` over JNI | `FrameSource` from the camera repo | Builds in CI |
-| Windows | `Windows.Media.Capture` | `FrameSource` from the camera repo | Builds in CI |
-| Linux | no camera permission API; reports `granted` | `FrameSource` from the camera repo | Builds in CI |
+| Windows | no prompt: reports `granted`; the app manifest owns camera access | `FrameSource` from the camera repo | Builds in CI |
+| Linux | no camera permission API: reports `granted` | `FrameSource` from the camera repo | Builds in CI |
 | Web | the Permissions API through `web-sys` | `FrameSource` from the camera repo | Builds in CI |
 
 Decoding and generation are platform-independent Rust: they compile for every target CI checks, including wasm. No scan has run on a real device or camera in CI; the tests use `FakeBackend`, `FakeFrameSource`, the memory backend and fake frame sources.
