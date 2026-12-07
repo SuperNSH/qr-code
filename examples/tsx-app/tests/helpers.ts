@@ -1,4 +1,4 @@
-import { asQrError, generate, type Frame, type QrError, type QrMatrix } from "../src";
+import { asQrError, generate, type Frame, type QrError, type QrMatrix } from "nsh-qr-code";
 
 const quietZone = 4;
 

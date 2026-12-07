@@ -1,0 +1,11 @@
+{
+  "name": "nsh-qr-code tsx",
+  "id": "dev.supernsh.qrcode.tsx",
+  "version": "0.1.0",
+  "build": 1,
+  "entry": "App.tsx",
+  "capabilities": {},
+  "dependencies": {
+    "nsh-qr-code": { "path": "../.." }
+  }
+}
