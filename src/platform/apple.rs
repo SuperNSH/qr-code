@@ -47,7 +47,7 @@ impl Backend for NativeBackend {
                     let _ = done.send(granted.as_bool());
                 }
             });
-            // SAFETY: AVFoundation's documented class method; the block matches the
+            // SAFETY: AVFoundation's documented class method; the block matches the completion handler signature.
             unsafe {
                 AVCaptureDevice::requestAccessForMediaType_completionHandler(media, &handler);
             }
