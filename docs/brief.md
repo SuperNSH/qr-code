@@ -5,13 +5,13 @@ Decode and generate QR codes for NSH apps.
 ## Options
 
 - rqrr: pure Rust decoding from grayscale frames (decode only)
-- A QR generator crate: not yet chosen; verify before adopting
+- `qrcode` 0.14 for generation (chosen in decisions.md)
 - Frames come from the camera, which NSH core does not provide; see the camera repo
 - Reference only: mobile_scanner (Flutter)
 
 ## Recommended path
 
-rqrr for decoding in the Rust core. Generation via a separate crate. Scanning waits on the camera repo.
+rqrr for decoding in the Rust core and qrcode for generation. Scanning waits on the camera repo.
 
 ## Edge cases to design for
 
@@ -22,4 +22,4 @@ rqrr for decoding in the Rust core. Generation via a separate crate. Scanning wa
 
 ## Research status
 
-Research done 2026-11-09 by web search. Versions and licences are unverified until checked on the registry before pinning. Full catalogue: the research notes for the SuperNSH library set.
+Research done 2026-11-09 by web search. The chosen crates and versions are pinned in `Cargo.toml` and recorded in `decisions.md`. Full catalogue: the research notes for the SuperNSH library set.

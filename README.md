@@ -4,7 +4,7 @@ Decode and generate QR codes for [Native Shell](https://nsh.dev) apps, in Rust a
 
 What it does:
 
-- Decodes every QR code in one luma frame: bytes, lossy text, error-correction level, version and corners. A still image decodes the same way once it is a frame.
+- Decodes every QR code in one luma frame: bytes, lossy text, error-correction level, version and corners. A still image decodes the same way once it is a luma frame.
 - Generates QR codes as a module matrix or an SVG with a quiet zone, picking the error-correction level by payload length when the caller does not: High up to 255 bytes, Medium up to 1071, Low above.
 - Scans one code at a time over a `FrameSource`: `stop` resolves the scan with `ERR_QR_CANCELLED`, a timeout ends it with `ERR_QR_TIMEOUT`, and a second concurrent scan gets `ERR_QR_ALREADY_RUNNING`. Each call resolves exactly once.
 - Bridges camera permission on Apple and Android, asks the web's Permissions API, and reports `granted` where the platform has no prompt (Windows, Linux).
@@ -87,31 +87,30 @@ After `nsh add nsh-qr-code`, import as below. From a local checkout instead, add
 ```
 
 ```tsx
-import { asQrError, decodeFrame, generate, QrScanner } from "nsh-qr-code";
-import { memoryBackend } from "nsh-qr-code/memory";
+import { asQrError, decodeFrame, generate } from "nsh-qr-code";
 import { rustBackend } from "nsh-qr-code/rust";
-
-const scanner = new QrScanner({ backend: rustBackend() });
 
 const matrix = await generate("https://nsh.dev");
 console.log(matrix.toSvg(), matrix.version, matrix.ecLevel);
 
+// `frame` is a luma frame from a camera source.
 const codes = await decodeFrame(frame);
 
-scanner.scan({ timeoutMs: 10000 }).then(
+// The native scanner answers ERR_QR_UNSUPPORTED until a camera source is registered.
+rustBackend().scan({ timeoutMs: 10000 }).then(
   (code) => console.log(code.text),
   (error: unknown) => console.log(asQrError(error).code),
 );
 ```
 
-`rustBackend()` is the platform backend; `memoryBackend()` is the scriptable one for tests and demos, with `fakeFrameSource()` to feed frames. `examples/demo` is a complete app that uses both to draw and read back a code. `examples/tsx-app` holds the TSX example and `nsh test` suite, and `examples/rust-app` holds the Rust example and headless test.
+`rustBackend()` is the native scanner and permission bridge; it answers `ERR_QR_UNSUPPORTED` until a camera source is registered. `memoryBackend()` is the scriptable one for tests and demos, with `fakeFrameSource()` to feed frames. `new QrScanner({ backend })` runs the same scan loop over any `QrBackend` that supplies a `FrameSource`. `examples/demo` uses the memory backend and a fake frame source to draw and read back a code without a camera. `examples/tsx-app` holds the TSX example and `nsh test` suite, and `examples/rust-app` holds the Rust example and headless test.
 
 ## Platforms
 
 | Platform | Permission bridge | Frames | Status |
 |---|---|---|---|
 | iOS, macOS | `AVCaptureDevice` through `objc2-av-foundation` | `FrameSource` from the camera repo | Builds in CI |
-| Android | `ContextCompat.checkSelfPermission` over JNI | `FrameSource` from the camera repo | Builds in CI |
+| Android | `Context.checkSelfPermission` over JNI | `FrameSource` from the camera repo | Builds in CI |
 | Windows | no prompt: reports `granted`; the app manifest owns camera access | `FrameSource` from the camera repo | Builds in CI |
 | Linux | no camera permission API: reports `granted` | `FrameSource` from the camera repo | Builds in CI |
 | Web | the Permissions API through `web-sys` | `FrameSource` from the camera repo | Builds in CI |
