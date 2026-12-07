@@ -10,6 +10,15 @@ readme = "README.md"
 keywords = ["nshm", "nsh", "qr-code", "qrcode", "scanner"]
 include = ["/Cargo.toml", "/LICENSE", "/README.md", "/nsh.json", "/src/**", "/tsx/**"]
 
+[package.metadata.nsh.ios.infoPlist]
+NSCameraUsageDescription = "Scan QR codes with the camera."
+
+[package.metadata.nsh.macos.infoPlist]
+NSCameraUsageDescription = "Scan QR codes with the camera."
+
+[package.metadata.nsh.android]
+permissions = ["android.permission.CAMERA"]
+
 [workspace]
 exclude = ["examples"]
 resolver = "3"

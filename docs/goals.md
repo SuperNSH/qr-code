@@ -4,7 +4,7 @@ What this library must do, what CI must pass for it to count, the errors it repo
 
 ## The library
 
-- **Decode QR codes.** `decode_frame(&Frame)` finds every QR code in a luma frame and returns its bytes, lossy text, error-correction level, version and corners. A still image decodes the same way once the caller turns it into a frame; the native module's `decodeImage` does that for TSX apps.
+- **Decode QR codes.** `decode_frame(&Frame)` finds every QR code in a luma frame and returns its bytes, lossy text, error-correction level, version and corners. A still image decodes the same way once the caller turns it into a luma frame; the native module's `decodeImage` takes that frame's width, height and plane.
 - **Generate QR codes.** `generate(data, &GenerateOptions)` returns a module matrix and an SVG rendering, with the error-correction level picked by payload length when the caller does not choose one.
 - **Define the `FrameSource` seam.** This repo owns the trait the camera repo implements:
 

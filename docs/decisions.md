@@ -10,7 +10,7 @@ None.
 
 ### Library choice: rqrr 0.11 to decode, qrcode 0.14 to generate
 
-rqrr 0.11 is pure Rust and takes luma through `PreparedImage::prepare_from_greyscale`, so the `img` feature (and the `image` crate) stays off. qrcode 0.14 generates with the `std` and `svg` features only; its defaults pull `image`, which this library does not need.
+rqrr 0.11 is pure Rust and takes luma through `PreparedImage::prepare_from_greyscale`, so the `img` feature (and the `image` crate) stays off. qrcode 0.14 generates with default features off and only `svg` enabled; its defaults pull `image`, which this library does not need.
 
 ### NSH version: 0.8.1
 
@@ -18,7 +18,7 @@ rqrr 0.11 is pure Rust and takes luma through `PreparedImage::prepare_from_greys
 
 ### Platforms in scope: Apple, Android, Windows, Linux, web
 
-Every platform gets its camera-permission bridge now; live frame sources arrive with the camera repo, through the `FrameSource` trait this repo defines.
+Every platform answers the permission API now: Apple and Android bridge the OS prompt, web asks the Permissions API, and Windows and Linux report `granted`. Live frame sources arrive with the camera repo, through the `FrameSource` trait this repo defines.
 
 ## Reference: where vision-camera's code scanner lives
 
