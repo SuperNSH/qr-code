@@ -19,7 +19,9 @@ fn native(registry: &mut Registry) {
 pub fn App() -> impl IntoElement {
     let backend = FakeBackend::new();
     let scanner = QrScanner::with_backend(backend.clone());
-    window().id("main").content(|| screen(scanner, backend))
+    window()
+        .id("main")
+        .content(move || screen(scanner.clone(), backend.clone()))
 }
 
 pub fn screen(scanner: QrScanner, backend: FakeBackend) -> impl IntoElement {
