@@ -115,6 +115,8 @@ rustBackend().scan({ timeoutMs: 10000 }).then(
 | Linux | no camera permission API: reports `granted` | `FrameSource` from the camera repo | Builds in CI |
 | Web | the Permissions API through `web-sys` | `FrameSource` from the camera repo | Builds in CI |
 
+The crate declares `NSCameraUsageDescription` for iOS and macOS and `android.permission.CAMERA` for Android, so `nsh add` writes them into the app. Set `ios.infoPlist.NSCameraUsageDescription` in the app's `nsh.json` to change the iOS wording.
+
 Decoding and generation are platform-independent Rust: they compile for every target CI checks, including wasm. No scan has run on a real device or camera in CI; the tests use `FakeBackend`, `FakeFrameSource`, the memory backend and fake frame sources.
 
 Limits:
