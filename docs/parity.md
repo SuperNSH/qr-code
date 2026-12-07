@@ -4,7 +4,7 @@ Where each public API of the two references lands in this library: [mobile_scann
 
 Status vocabulary:
 
-- **implemented** — the named behavior exists in the public API. The Rust and TSX suites run in CI on every pull request; the cross-check job compiles the platform bridges. No row here claims a live device or camera.
+- **implemented** — the named behavior exists in the public API. The Rust and TSX suites run in CI on every pull request, and CI compiles the platform bridges. No row here claims a live device or camera.
 - **not ours — camera controls belong to the camera repo (nsh-camera)** — a camera control this library deliberately lacks; [SuperNSH/nsh-camera](https://github.com/SuperNSH/nsh-camera) owns it.
 - **out of scope: QR only** — rides on multi-symbology support this library never has.
 - **no equivalent** — a reference state our design cannot express.
