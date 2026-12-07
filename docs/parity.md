@@ -20,7 +20,7 @@ Rust names are `snake_case` in `src/`; TS names are the camelCase mirrors in `ts
 | `MobileScanner` (the widget itself) | none — the app renders the camera repo's preview and calls `QrScanner.scan` (`useQrScanner` in TS) | not ours — camera controls belong to the camera repo (nsh-camera) | the widget is a live camera preview; this library decodes and generates |
 | `controller` | `QrScanner::new` / `QrScanner::with_backend`; TS `new QrScanner(backend)` | implemented | |
 | `onDetect` | `scan` — the first `DecodedQr` wins; a second concurrent scan fails `ERR_QR_ALREADY_RUNNING` | implemented | |
-| `onDetectError` | every failure returns from `scan` as an `ERR_QR_*` code; nothing is swallowed silently | implemented | |
+| `onDetectError` | `decode_frame` reports coded failures; `scan` keeps going past an unreadable frame and ends with a coded failure when the source or timeout ends it | implemented | |
 | `errorBuilder` | none — the app renders the coded failure itself | not ours — camera controls belong to the camera repo (nsh-camera) | error UI for a dead preview is preview UI |
 | `placeholderBuilder` | none | not ours — camera controls belong to the camera repo (nsh-camera) | the placeholder covers camera warm-up |
 | `fit` | none | not ours — camera controls belong to the camera repo (nsh-camera) | preview scaling belongs to the preview |
@@ -33,7 +33,7 @@ Rust names are `snake_case` in `src/`; TS names are the camelCase mirrors in `ts
 
 | Reference API | Ours | Status | Why |
 |---|---|---|---|
-| `start()` | `QrScanner.scan` with `ScanOptions { timeout }` — one scan at a time; permission is requested through the backend on demand | implemented | |
+| `start()` | `QrScanner.scan` with `ScanOptions { timeout }` — one scan at a time; camera permission is read or requested separately through `cameraPermission` / `requestCameraPermission` | implemented | |
 | `stop()` / `pause()` | `stop() -> bool` — resolves the running scan with `ERR_QR_CANCELLED` and returns `true`; a stop with nothing running returns `false`. Not scanning is "paused": frames are pulled, never pushed | implemented | |
 | `dispose()` | no method — drop the `QrScanner` (Rust `Drop` releases it); `stop` first to cancel a scan still running | implemented | |
 | `autoStart` | none — a new `QrScanner` starts nothing; scanning begins only at `scan` | implemented | the guard is `ERR_QR_ALREADY_RUNNING` on a second `scan` |
