@@ -1,5 +1,5 @@
 {
-  "nsh": ">=0.10.0",
+  "nsh": ">=0.10.1",
   "exports": {
     "nsh-qr-code": "tsx/index.ts",
     "nsh-qr-code/rust": "tsx/rust.ts",
