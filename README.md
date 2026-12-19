@@ -50,7 +50,7 @@ Add the crate to `Cargo.toml`:
 
 ```toml
 [dependencies]
-nsh-qr-code = "0.2"
+nsh-qr-code = "0.3"
 ```
 
 ```rust
