@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.4.1] - 2026-12-24
+
+- Pin `wasm-bindgen = "=0.2.129"`, `wasm-bindgen-futures = "=0.4.79"`, `js-sys = "=0.3.106"`, and `web-sys = "=0.3.106"` to match the NSH 0.11.0 web CLI.
+
 ## [0.4.0] - 2026-12-24
 
 - Require NSH 0.11.0.
