@@ -44,10 +44,11 @@ jni = "0.22"
 ndk-context = "0.1"
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
-wasm-bindgen = "0.2"
-wasm-bindgen-futures = "0.4"
-js-sys = "0.3"
-web-sys = { version = "0.3", features = ["Window", "Navigator", "MediaDevices", "MediaStreamConstraints", "MediaStream", "MediaStreamTrack", "Permissions", "PermissionStatus", "PermissionState"] }
+# why: NSH 0.11.0's web runtime requires wasm-bindgen 0.2.129 exactly and fails the build on newer patch versions.
+wasm-bindgen = "=0.2.129"
+wasm-bindgen-futures = "=0.4.79"
+js-sys = "=0.3.106"
+web-sys = { version = "=0.3.106", features = ["Window", "Navigator", "MediaDevices", "MediaStreamConstraints", "MediaStream", "MediaStreamTrack", "Permissions", "PermissionStatus", "PermissionState"] }
 
 [dev-dependencies]
 nsh-engine = { version = "0.11.0", default-features = false }
