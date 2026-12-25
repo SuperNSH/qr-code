@@ -40,7 +40,7 @@ pub fn decode_frame(frame: &Frame) -> Result<Vec<DecodedQr>, QrError> {
         }
     }
     if found.is_empty() {
-        failure.map_or_else(|| Ok(found), Err)
+        failure.map_or(Ok(found), Err)
     } else {
         Ok(found)
     }
