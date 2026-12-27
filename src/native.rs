@@ -4,7 +4,7 @@ use nsh_core::prelude::*;
 
 use crate::{
     DecodedQr, EccLevel, ErrorKind, Frame, GenerateOptions, PermissionState, QrError, QrScanner,
-    ScanOptions, decode_frame, generate,
+    ScanOptions, generate, scanner::decode_elsewhere,
 };
 
 #[derive(JsObject, Clone, Debug, Default)]
@@ -25,6 +25,10 @@ pub struct NativeDecodedQr {
     pub ec_level: String,
     pub version: u32,
     pub corners: Vec<u32>,
+    pub eci: Option<u32>,
+    pub gs1: bool,
+    pub application_indicator: Option<String>,
+    pub structured_append: Option<Vec<u32>>,
 }
 
 #[class]
@@ -48,7 +52,7 @@ impl NativeQrCode {
     ) -> Result<Vec<NativeDecodedQr>, JsError> {
         let _ = this;
         let frame = Frame::new(width as usize, height as usize, luma).map_err(into_js)?;
-        let found = decode_frame(&frame).map_err(into_js)?;
+        let found = decode_elsewhere(frame).await.map_err(into_js)?;
         Ok(found.into_iter().map(native_qr).collect())
     }
 
@@ -143,6 +147,14 @@ fn native_qr(decoded: DecodedQr) -> NativeDecodedQr {
             .iter()
             .flat_map(|&(x, y)| [x as u32, y as u32])
             .collect(),
+        eci: decoded.eci,
+        gs1: decoded.gs1,
+        application_indicator: decoded.application_indicator,
+        structured_append: decoded.structured_append.map(|part| {
+            [part.index, part.total, part.parity]
+                .map(u32::from)
+                .to_vec()
+        }),
     }
 }
 
@@ -168,6 +180,7 @@ fn to_scan_options(options: NativeScanOptions) -> ScanOptions {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::StructuredAppend;
 
     #[test]
     fn each_permission_has_the_name_tsx_uses() {
@@ -229,8 +242,18 @@ mod tests {
             ec_level: EccLevel::High,
             version: 1,
             corners: [(1, 2), (3, 4), (5, 6), (7, 8)],
+            eci: Some(26),
+            gs1: true,
+            application_indicator: None,
+            structured_append: Some(StructuredAppend {
+                index: 1,
+                total: 3,
+                parity: 9,
+            }),
         });
         assert_eq!(native.corners, vec![1, 2, 3, 4, 5, 6, 7, 8]);
+        assert_eq!(native.structured_append, Some(vec![1, 3, 9]));
+        assert_eq!((native.eci, native.gs1), (Some(26), true));
         assert_eq!(native.ec_level, "high");
         assert_eq!(native.version, 1);
     }
