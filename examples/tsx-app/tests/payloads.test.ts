@@ -15,15 +15,23 @@ async function only(frame: Frame) {
 }
 
 test("a_gs1_code_keeps_its_group_separator", async () => {
-  expect((await only(drawn(codes.gs1))).text).toBe("010491234512345910ABC\u001d2199%");
+  const code = await only(drawn(codes.gs1));
+  expect(code.text).toBe("010491234512345910ABC\u001d2199%");
+  expect(code.gs1).toBe(true);
+  expect(code.eci).toBe(null);
 });
 
 test("an_application_indicator_comes_before_the_data", async () => {
-  expect((await only(drawn(codes.fnc1Second))).text).toBe("aAB-12");
+  const code = await only(drawn(codes.fnc1Second));
+  expect(code.text).toBe("aAB-12");
+  expect(code.applicationIndicator).toBe("a");
+  expect(code.gs1).toBe(false);
 });
 
 test("an_eci_names_the_charset_of_the_text", async () => {
-  expect((await only(drawn(codes.eciUtf8))).text).toBe("héllo ✓");
+  const utf8 = await only(drawn(codes.eciUtf8));
+  expect(utf8.text).toBe("héllo ✓");
+  expect(utf8.eci).toBe(26);
   const japanese = await only(drawn(codes.eciShiftJis));
   expect(japanese.text).toBe("日本");
   expect([...japanese.bytes]).toEqual([0x93, 0xfa, 0x96, 0x7b]);
@@ -39,7 +47,9 @@ test("bytes_that_are_not_utf8_read_as_latin1", async () => {
 });
 
 test("one_part_of_a_structured_append_reads", async () => {
-  expect((await only(drawn(codes.structuredAppend))).text).toBe("part one");
+  const code = await only(drawn(codes.structuredAppend));
+  expect(code.text).toBe("part one");
+  expect(code.structuredAppend).toEqual({ index: 0, total: 2, parity: 0x5a });
 });
 
 test("a_white_on_black_code_reads", async () => {
