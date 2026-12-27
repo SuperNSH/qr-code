@@ -3,6 +3,7 @@
   "exports": {
     "nsh-qr-code": "tsx/index.ts",
     "nsh-qr-code/rust": "tsx/rust.ts",
-    "nsh-qr-code/memory": "tsx/memory.ts"
+    "nsh-qr-code/memory": "tsx/memory.ts",
+    "nsh-qr-code/camera": "tsx/camera.ts"
   }
 }

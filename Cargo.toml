@@ -23,7 +23,7 @@ NSCameraUsageDescription = "Scan QR codes with the camera."
 permissions = ["android.permission.CAMERA"]
 
 [features]
-camera = []
+camera = ["dep:nsh-camera"]
 
 [workspace]
 exclude = ["examples"]
@@ -35,6 +35,7 @@ path = "src/lib.rs"
 
 [dependencies]
 nsh-core = "0.11.1"
+nsh-camera = { git = "https://github.com/SuperNSH/camera", rev = "3db223f3971ac1ec28b42092ee6f971e723b9b62", optional = true }
 thiserror = "2"
 tokio = { version = "1", default-features = false, features = ["sync", "time", "macros", "rt"] }
 rqrr = { version = "0.11", default-features = false }

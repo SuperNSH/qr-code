@@ -185,14 +185,7 @@ async fn scan_source(source: &Arc<dyn FrameSource>) -> Answer {
 }
 
 pub(crate) async fn decode_elsewhere(frame: Frame) -> Result<Vec<DecodedQr>, QrError> {
-    #[cfg(not(target_arch = "wasm32"))]
-    if let Ok(runtime) = tokio::runtime::Handle::try_current() {
-        return runtime
-            .spawn_blocking(move || decode_frame(&frame))
-            .await
-            .unwrap_or_else(|_| Err(QrError::new(ErrorKind::Backend)));
-    }
-    decode_frame(&frame)
+    time::blocking(move || decode_frame(&frame)).await
 }
 
 struct Owner {
