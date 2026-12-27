@@ -1,10 +1,10 @@
 name: Changelog Release
 
 on:
-  push:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [master]
-    paths:
-      - "CHANGELOG.md"
   workflow_dispatch:
 
 concurrency:
@@ -17,6 +17,8 @@ permissions:
 
 jobs:
   release:
+    # why: a release must come from a commit that passed CI; a run by hand is the owner's override.
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     outputs:
@@ -25,7 +27,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: master
+          ref: ${{ github.event.workflow_run.head_sha || 'master' }}
 
       - name: Read the version, and what of it exists already
         id: plan
