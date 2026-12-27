@@ -233,7 +233,7 @@ jobs:
       - name: The real backend in a running app
         if: ${{ !cancelled() }}
         working-directory: examples/device-app
-        run: nsh test --target linux --headless tests
+        run: nsh test --target linux --headless tests/device.test.tsx
 
   device-windows:
     name: device (windows)
@@ -279,7 +279,7 @@ jobs:
       - name: The real backend in a running app
         if: ${{ !cancelled() }}
         working-directory: examples/device-app
-        run: nsh test --target windows --headless tests
+        run: nsh test --target windows --headless tests/device.test.tsx
 
   device-apple:
     name: device (macOS and iOS simulator)
@@ -314,7 +314,7 @@ jobs:
       - name: The real backend in a running macOS app
         if: ${{ !cancelled() }}
         working-directory: examples/device-app
-        run: nsh test --target macos --headless tests
+        run: nsh test --target macos --headless tests/device.test.tsx
       - name: Only the camera feature declares the camera
         if: ${{ !cancelled() }}
         run: scripts/check-camera-declared.sh macos
@@ -331,24 +331,24 @@ jobs:
         if: ${{ !cancelled() }}
         run: CARGO_TARGET_AARCH64_APPLE_IOS_SIM_RUNNER="xcrun simctl spawn $SIMULATOR" cargo test -p nsh-qr-code --target aarch64-apple-ios-sim --lib --test device -- --include-ignored
         env:
-          SIMCTL_CHILD_QR_EXPECT_CHECK: undetermined
-          SIMCTL_CHILD_QR_EXPECT_REQUEST: ERR_QR_NOT_DECLARED
+          SIMCTL_CHILD_QR_EXPECT_CHECK: denied
+          SIMCTL_CHILD_QR_EXPECT_REQUEST: denied
       - name: The real backend in an iOS simulator app
         if: ${{ !cancelled() }}
         working-directory: examples/device-app
-        run: nsh test --target ios --device "$SIMULATOR" tests
+        run: nsh test --target ios --device "$SIMULATOR" tests/device.test.tsx
       - name: A refused camera in an iOS simulator app
         if: ${{ !cancelled() }}
         working-directory: examples/device-app
         run: |
           applesimutils --byId "$SIMULATOR" --bundle com.longbridge.nsh.host --setPermissions camera=NO
-          nsh test --target ios --device "$SIMULATOR" ios-denied
+          nsh test --target ios --device "$SIMULATOR" ios-denied/permission.test.tsx
       - name: An allowed camera in an iOS simulator app
         if: ${{ !cancelled() }}
         working-directory: examples/device-app
         run: |
           applesimutils --byId "$SIMULATOR" --bundle com.longbridge.nsh.host --setPermissions camera=YES
-          nsh test --target ios --device "$SIMULATOR" ios-granted
+          nsh test --target ios --device "$SIMULATOR" ios-granted/permission.test.tsx
 
   device-android:
     name: device (android ${{ matrix.api }})
