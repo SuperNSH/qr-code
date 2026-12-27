@@ -1,29 +1,9 @@
-use std::{future::ready, sync::Arc};
+use crate::{backend::PermissionState, error::QrError};
 
-use crate::{
-    backend::{Backend, BackendFuture, PermissionState},
-    error::{ErrorKind, QrError},
-    frame::FrameSource,
-};
+pub(crate) async fn camera_permission() -> Result<PermissionState, QrError> {
+    Ok(PermissionState::Undetermined)
+}
 
-pub(crate) struct NativeBackend;
-
-impl Backend for NativeBackend {
-    fn camera_permission(&self) -> BackendFuture<'_, Result<PermissionState, QrError>> {
-        Box::pin(ready(Ok::<PermissionState, QrError>(
-            PermissionState::Undetermined,
-        )))
-    }
-
-    fn request_camera_permission(&self) -> BackendFuture<'_, Result<PermissionState, QrError>> {
-        Box::pin(ready(Ok::<PermissionState, QrError>(
-            PermissionState::Undetermined,
-        )))
-    }
-
-    fn frame_source(&self) -> BackendFuture<'_, Result<Option<Arc<dyn FrameSource>>, QrError>> {
-        Box::pin(ready(Err::<Option<Arc<dyn FrameSource>>, QrError>(
-            QrError::new(ErrorKind::Unsupported),
-        )))
-    }
+pub(crate) async fn request_camera_permission() -> Result<PermissionState, QrError> {
+    Ok(PermissionState::Undetermined)
 }

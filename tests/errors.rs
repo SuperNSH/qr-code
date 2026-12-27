@@ -1,6 +1,6 @@
 use nsh_qr_code::{ErrorKind, QrError};
 
-const ALL_KINDS: [(ErrorKind, &str, &str); 10] = [
+const ALL_KINDS: [(ErrorKind, &str, &str); 11] = [
     (
         ErrorKind::DecodeFailed,
         "ERR_QR_DECODE_FAILED",
@@ -22,9 +22,14 @@ const ALL_KINDS: [(ErrorKind, &str, &str); 10] = [
         "Camera permission was denied. Grant it in the system settings.",
     ),
     (
+        ErrorKind::NotDeclared,
+        "ERR_QR_NOT_DECLARED",
+        "The app does not declare camera access. Turn on the camera feature of nsh-qr-code.",
+    ),
+    (
         ErrorKind::Unsupported,
         "ERR_QR_UNSUPPORTED",
-        "No camera is registered on this platform yet; live frames come from the camera repo.",
+        "No camera frame source is available, so there is nothing to scan.",
     ),
     (
         ErrorKind::AlreadyRunning,
