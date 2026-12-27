@@ -4,6 +4,7 @@ import type { DecodedQr } from "./decode";
 import { asQrError, qrError } from "./errors";
 import type { Frame, FrameSource } from "./frames";
 import type { EccLevel, PermissionState, ScanOptions } from "./options";
+import { openRegistered } from "./registry";
 
 interface NativeDecoded {
   text: string;
@@ -11,6 +12,10 @@ interface NativeDecoded {
   ecLevel: string;
   version: number;
   corners: number[];
+  eci?: number | null;
+  gs1: boolean;
+  applicationIndicator?: string | null;
+  structuredAppend?: number[] | null;
 }
 
 export interface NativeQrMatrix {
@@ -78,7 +83,16 @@ function toDecoded(found: NativeDecoded): DecodedQr {
       { x: found.corners[4], y: found.corners[5] },
       { x: found.corners[6], y: found.corners[7] },
     ],
+    eci: found.eci ?? null,
+    gs1: found.gs1,
+    applicationIndicator: found.applicationIndicator ?? null,
+    structuredAppend: partOf(found.structuredAppend),
   };
+}
+
+function partOf(values: number[] | null | undefined): DecodedQr["structuredAppend"] {
+  if (!values) return null;
+  return { index: values[0], total: values[1], parity: values[2] };
 }
 
 function matrixOf(svg: string, options: { ecLevel: EccLevel; quietZone: number }): NativeQrMatrix {
@@ -111,7 +125,7 @@ class RustBackend implements RustQrBackend {
   }
 
   frameSource(): Promise<FrameSource | null> {
-    return Promise.resolve(null);
+    return openRegistered();
   }
 
   scan(options: ScanOptions = {}): Promise<DecodedQr> {
