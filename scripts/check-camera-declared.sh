@@ -17,9 +17,9 @@ import { generate } from "nsh-qr-code";
 
 mount(() => <Text>{typeof generate}</Text>);
 TSX
-  local abi=()
-  if [ "$target" = android ]; then abi=(--abi x86_64); fi
-  nsh package App.tsx --target "$target" ${abi[@]+"${abi[@]}"} --app-version 0.1.0 --build 1 --out "$app/out"
+  local extra=(--sign -)
+  if [ "$target" = android ]; then extra=(--abi x86_64); fi
+  nsh package App.tsx --target "$target" "${extra[@]}" --app-version 0.1.0 --build 1 --out "$app/out"
   cd "$root"
 }
 
