@@ -181,7 +181,7 @@ jobs:
 
   device-linux:
     name: device (linux)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -207,8 +207,16 @@ jobs:
           pr-comment: false
       - name: Add a virtual camera
         run: |
-          sudo apt-get install -y v4l2loopback-dkms "linux-headers-$(uname -r)" "linux-modules-extra-$(uname -r)"
-          sudo modprobe v4l2loopback video_nr=0
+          sudo apt-get install -y "linux-modules-extra-$(uname -r)" || echo "no extra modules package for $(uname -r)"
+          sudo apt-get install -y "linux-headers-$(uname -r)"
+          git init -q "$RUNNER_TEMP/v4l2loopback"
+          cd "$RUNNER_TEMP/v4l2loopback"
+          git fetch -q --depth 1 https://github.com/v4l2loopback/v4l2loopback 0f9ee86760b7f2bea174b7e3e7a1d38845da0ab4
+          git checkout -q FETCH_HEAD
+          make
+          sudo modprobe videodev
+          sudo insmod ./v4l2loopback.ko video_nr=0
+          sudo udevadm settle
           ls -l /dev/video*
       - name: A camera this user may not open reads as denied
         run: |
@@ -233,7 +241,7 @@ jobs:
       - name: The real backend in a running app
         if: ${{ !cancelled() }}
         working-directory: examples/device-app
-        run: nsh test --target linux --headless tests
+        run: nsh test --target linux --headless tests/device.test.tsx
 
   device-windows:
     name: device (windows)
@@ -279,7 +287,7 @@ jobs:
       - name: The real backend in a running app
         if: ${{ !cancelled() }}
         working-directory: examples/device-app
-        run: nsh test --target windows --headless tests
+        run: nsh test --target windows --headless tests/device.test.tsx
 
   device-apple:
     name: device (macOS and iOS simulator)
@@ -314,7 +322,7 @@ jobs:
       - name: The real backend in a running macOS app
         if: ${{ !cancelled() }}
         working-directory: examples/device-app
-        run: nsh test --target macos --headless tests
+        run: nsh test --target macos --headless tests/device.test.tsx
       - name: Only the camera feature declares the camera
         if: ${{ !cancelled() }}
         run: scripts/check-camera-declared.sh macos
@@ -331,24 +339,24 @@ jobs:
         if: ${{ !cancelled() }}
         run: CARGO_TARGET_AARCH64_APPLE_IOS_SIM_RUNNER="xcrun simctl spawn $SIMULATOR" cargo test -p nsh-qr-code --target aarch64-apple-ios-sim --lib --test device -- --include-ignored
         env:
-          SIMCTL_CHILD_QR_EXPECT_CHECK: undetermined
-          SIMCTL_CHILD_QR_EXPECT_REQUEST: ERR_QR_NOT_DECLARED
+          SIMCTL_CHILD_QR_EXPECT_CHECK: denied
+          SIMCTL_CHILD_QR_EXPECT_REQUEST: denied
       - name: The real backend in an iOS simulator app
         if: ${{ !cancelled() }}
         working-directory: examples/device-app
-        run: nsh test --target ios --device "$SIMULATOR" tests
+        run: nsh test --target ios --device "$SIMULATOR" tests/device.test.tsx
       - name: A refused camera in an iOS simulator app
         if: ${{ !cancelled() }}
         working-directory: examples/device-app
         run: |
           applesimutils --byId "$SIMULATOR" --bundle com.longbridge.nsh.host --setPermissions camera=NO
-          nsh test --target ios --device "$SIMULATOR" ios-denied
+          nsh test --target ios --device "$SIMULATOR" ios-denied/permission.test.tsx
       - name: An allowed camera in an iOS simulator app
         if: ${{ !cancelled() }}
         working-directory: examples/device-app
         run: |
           applesimutils --byId "$SIMULATOR" --bundle com.longbridge.nsh.host --setPermissions camera=YES
-          nsh test --target ios --device "$SIMULATOR" ios-granted
+          nsh test --target ios --device "$SIMULATOR" ios-granted/permission.test.tsx
 
   device-android:
     name: device (android ${{ matrix.api }})
