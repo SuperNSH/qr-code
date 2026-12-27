@@ -50,7 +50,13 @@ wasm-bindgen-futures = "=0.4.79"
 js-sys = "=0.3.106"
 web-sys = { version = "=0.3.106", features = ["Window", "Navigator", "MediaDevices", "MediaStreamConstraints", "MediaStream", "MediaStreamTrack", "Permissions", "PermissionStatus", "PermissionState"] }
 
-[dev-dependencies]
+[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
 nsh-engine = { version = "0.11.1", default-features = false }
 nsh-testing = { version = "0.11.1", default-features = false }
 tokio = { version = "1", default-features = false, features = ["rt", "time", "macros", "test-util"] }
+
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+zbus = { version = "6.9", default-features = false, features = ["default-rt", "service"] }
+
+[target.'cfg(target_arch = "wasm32")'.dev-dependencies]
+wasm-bindgen-test = "=0.3.79"

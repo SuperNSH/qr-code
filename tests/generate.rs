@@ -93,3 +93,12 @@ fn svg_contains_quiet_zone_and_matrix() {
     let dark = matrix.modules.iter().filter(|module| **module).count();
     assert_eq!(svg.matches("h1v1H").count(), dark);
 }
+
+#[test]
+fn japanese_text_is_stored_as_its_utf8_bytes() {
+    let text = "こんにちは世界";
+    let matrix = generate(text.as_bytes(), &GenerateOptions::default()).expect("the payload fits");
+    let decoded = decode_frame(&frame_of(&matrix, 4)).expect("a generated code decodes");
+    assert_eq!(decoded[0].bytes, text.as_bytes());
+    assert_eq!(decoded[0].text, text);
+}
