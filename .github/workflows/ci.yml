@@ -181,7 +181,7 @@ jobs:
 
   device-linux:
     name: device (linux)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -207,8 +207,16 @@ jobs:
           pr-comment: false
       - name: Add a virtual camera
         run: |
-          sudo apt-get install -y v4l2loopback-dkms "linux-headers-$(uname -r)" "linux-modules-extra-$(uname -r)"
-          sudo modprobe v4l2loopback video_nr=0
+          sudo apt-get install -y "linux-modules-extra-$(uname -r)" || echo "no extra modules package for $(uname -r)"
+          sudo apt-get install -y "linux-headers-$(uname -r)"
+          git init -q "$RUNNER_TEMP/v4l2loopback"
+          cd "$RUNNER_TEMP/v4l2loopback"
+          git fetch -q --depth 1 https://github.com/v4l2loopback/v4l2loopback 0f9ee86760b7f2bea174b7e3e7a1d38845da0ab4
+          git checkout -q FETCH_HEAD
+          make
+          sudo modprobe videodev
+          sudo insmod ./v4l2loopback.ko video_nr=0
+          sudo udevadm settle
           ls -l /dev/video*
       - name: A camera this user may not open reads as denied
         run: |
