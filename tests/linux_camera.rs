@@ -77,6 +77,7 @@ fn pgm_of(text: &str) -> Vec<u8> {
 
 #[test]
 #[ignore = "needs a virtual camera"]
+#[allow(clippy::field_reassign_with_default)]
 fn the_scanner_reads_a_code_a_system_camera_shows() {
     let mut feed = Feed::start();
     feed.wait_until_it_is_a_camera();
@@ -87,9 +88,8 @@ fn the_scanner_reads_a_code_a_system_camera_shows() {
         .unwrap()
         .block_on(async {
             let scanner = QrScanner::new();
-            let options = ScanOptions {
-                timeout: Some(Duration::from_secs(20)),
-            };
+            let mut options = ScanOptions::default();
+            options.timeout = Some(Duration::from_secs(20));
             for _ in 0..2 {
                 let found = scanner
                     .scan(&options)
