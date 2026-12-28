@@ -41,6 +41,20 @@ declares_camera() {
   fi
 }
 
+declares_microphone() {
+  local out="$work/$1/out"
+  if [ "$target" = android ]; then
+    local tools
+    tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+    "$tools/aapt2" dump permissions "$out"/*.apk | grep -q 'android.permission.RECORD_AUDIO'
+  else
+    local bundle
+    bundle=$(ls -d "$out"/*.app)
+    grep -q NSMicrophoneUsageDescription <(plutil -p "$bundle/Contents/Info.plist") ||
+      grep -q com.apple.security.device.audio-input <(codesign -d --entitlements - --xml "$bundle" 2>/dev/null)
+  fi
+}
+
 package without "{ \"path\": \"$root\" }"
 if declares_camera without; then
   echo "an app that only generates codes declares the camera" >&2
@@ -49,6 +63,10 @@ fi
 package with "{ \"path\": \"$root\", \"features\": [\"camera\"] }"
 if ! declares_camera with; then
   echo "an app with the camera feature does not declare the camera" >&2
+  failed=1
+fi
+if declares_microphone with; then
+  echo "an app that scans declares the microphone" >&2
   failed=1
 fi
 exit "$failed"

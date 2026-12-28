@@ -10,20 +10,8 @@ readme = "README.md"
 keywords = ["nshm", "nsh", "qr-code", "qrcode", "scanner"]
 include = ["/Cargo.toml", "/LICENSE", "/README.md", "/nsh.json", "/src/**", "/tsx/**"]
 
-[package.metadata.nsh.features.camera.ios.infoPlist]
-NSCameraUsageDescription = "Scan QR codes with the camera."
-
-[package.metadata.nsh.features.camera.macos.infoPlist]
-NSCameraUsageDescription = "Scan QR codes with the camera."
-
-[package.metadata.nsh.features.camera.macos.entitlements]
-"com.apple.security.device.camera" = true
-
-[package.metadata.nsh.features.camera.android]
-permissions = ["android.permission.CAMERA"]
-
 [features]
-camera = []
+camera = ["dep:nsh-camera"]
 
 [workspace]
 exclude = ["examples"]
@@ -35,6 +23,7 @@ path = "src/lib.rs"
 
 [dependencies]
 nsh-core = "0.11.1"
+nsh-camera = { version = "0.6.1", default-features = false, optional = true }
 thiserror = "2"
 tokio = { version = "1", default-features = false, features = ["sync", "time", "macros", "rt"] }
 rqrr = { version = "0.11", default-features = false }

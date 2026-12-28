@@ -1,4 +1,6 @@
 mod backend;
+#[cfg(feature = "camera")]
+mod camera;
 mod decode;
 mod error;
 mod fake;
@@ -15,6 +17,8 @@ mod time;
 use nsh_core::prelude::*;
 
 pub use backend::{Backend, BackendFuture, PermissionState};
+#[cfg(feature = "camera")]
+pub use camera::{CameraFrames, register_camera};
 pub use decode::decode_frame;
 pub use error::{ErrorKind, QrError};
 pub use fake::{FakeBackend, FakeFrameSource};

@@ -7,6 +7,19 @@ use crate::error::{ErrorKind, QrError};
 
 const ANSWER_WAIT: Duration = Duration::from_secs(300);
 
+pub(crate) async fn blocking<T: Send + 'static>(
+    work: impl FnOnce() -> Result<T, QrError> + Send + 'static,
+) -> Result<T, QrError> {
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Ok(runtime) = tokio::runtime::Handle::try_current() {
+        return runtime
+            .spawn_blocking(work)
+            .await
+            .unwrap_or_else(|_| Err(QrError::new(ErrorKind::Backend)));
+    }
+    work()
+}
+
 #[cfg_attr(
     not(any(
         target_vendor = "apple",

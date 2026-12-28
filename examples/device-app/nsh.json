@@ -6,6 +6,7 @@
   "entry": "App.tsx",
   "capabilities": {},
   "dependencies": {
-    "nsh-qr-code": { "path": "../..", "features": ["camera"] }
+    "nsh-qr-code": { "path": "../..", "features": ["camera"] },
+    "nsh-camera": "^0.6"
   }
 }
