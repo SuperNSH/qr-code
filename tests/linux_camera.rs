@@ -9,7 +9,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use nsh_camera::Camera;
+use nsh_camera::{Camera, CameraId};
 use nsh_qr_code::{
     GenerateOptions, QrScanner, ScanOptions, register_camera, unregister_frame_source,
 };
@@ -41,10 +41,7 @@ impl Feed {
     fn wait_until_it_is_a_camera(&mut self) {
         let camera = Camera::new();
         let deadline = Instant::now() + Duration::from_secs(20);
-        while !camera
-            .devices()
-            .is_ok_and(|found| found.iter().any(|info| info.id.0 == DEVICE))
-        {
+        while !shows_a_frame(&camera) {
             let stopped = self.ffmpeg.try_wait().expect("ffmpeg is watched");
             assert!(stopped.is_none(), "ffmpeg stopped: {stopped:?}");
             assert!(Instant::now() < deadline, "{DEVICE} never became a camera");
@@ -59,6 +56,18 @@ impl Drop for Feed {
         let _ = self.ffmpeg.wait();
         let _ = std::fs::remove_file(&self.picture);
     }
+}
+
+// why: GStreamer also lists a loopback node nobody feeds yet, so only a frame proves a camera.
+fn shows_a_frame(camera: &Camera) -> bool {
+    let Ok(device) = camera.open(&CameraId(DEVICE.to_owned())) else {
+        return false;
+    };
+    let shown = device
+        .start_preview()
+        .is_ok_and(|preview| preview.next_frame().is_ok());
+    let _ = device.close();
+    shown
 }
 
 fn pgm_of(text: &str) -> Vec<u8> {
