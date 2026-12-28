@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0] - 2026-12-28
+
+- New: scan with the camera. With the `camera` feature, `register_camera` and `CameraFrames` in Rust, and `registerCamera` and `cameraFrames` from `nsh-qr-code/camera` in TSX, let `scan()` read a camera opened with `nsh-camera`. This works on macOS, iOS, Android, Windows and Linux. `nsh-camera` has no web backend.
+- The `camera` feature now pulls in `nsh-camera` 0.6.1, which declares the camera. The iOS and macOS usage description is now the one of `nsh-camera`: set `NSCameraUsageDescription` in the app's `nsh.json` for your own text.
+- The Rust `camera` feature does not declare the microphone. A TSX app that lists `nsh-camera` in `nsh.json` gets that library's default features, which declare it.
+- On Linux a virtual camera that nobody feeds yet is listed too, and scanning with it fails with `ERR_QR_UNSUPPORTED`.
+
 ## [0.6.0] - 2026-12-28
 
 - **Breaking:** the camera usage description, entitlement and Android permission are declared only with the new `camera` feature. An app that asks for the camera must set `"features": ["camera"]` for `nsh-qr-code` in `nsh.json`, or the `camera` feature in Cargo. Without it the request fails with the new `ERR_QR_NOT_DECLARED`.
