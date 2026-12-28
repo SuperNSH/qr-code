@@ -434,7 +434,7 @@ jobs:
           export CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER=wasm-bindgen-test-runner
           export CHROMEDRIVER="$CHROMEWEBDRIVER/chromedriver"
           status=0
-          echo '{ "goog:chromeOptions": { "args": ["--deny-permission-prompts"] } }' > webdriver.json
+          echo '{ "goog:chromeOptions": { "args": ["--use-fake-device-for-media-stream", "--deny-permission-prompts"] } }' > webdriver.json
           QR_WEB_CAMERA=denied cargo test -p nsh-qr-code --target wasm32-unknown-unknown --test web || status=1
           echo '{ "goog:chromeOptions": { "args": ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] } }' > webdriver.json
           QR_WEB_CAMERA=granted cargo test -p nsh-qr-code --target wasm32-unknown-unknown --test web || status=1
