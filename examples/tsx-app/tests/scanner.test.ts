@@ -62,6 +62,13 @@ test("closed_source_ends_scan", async () => {
   await expect(scanner.scan()).rejects.toMatchObject({ code: "ERR_QR_FRAME_SOURCE_CLOSED" });
 });
 
+test("a_frame_the_decoder_refuses_ends_the_scan", async () => {
+  const lying = { width: 4, height: 4, luma: new Uint8Array(5) };
+  const source = fakeFrameSource([lying, await codeFrame("later")]);
+  const scanner = new QrScanner({ backend: memoryBackend({ frameSource: source }) });
+  await expect(scanner.scan()).rejects.toMatchObject({ code: "ERR_QR_INVALID_ARGUMENT" });
+});
+
 test("memory_backend_permission_round_trip", async () => {
   const states: PermissionState[] = ["undetermined", "granted", "denied"];
   for (const cameraPermission of states) {

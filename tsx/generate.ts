@@ -10,13 +10,6 @@ export interface QrMatrix {
   toSvg(): string;
 }
 
-const CAPACITY: Record<EccLevel, number> = {
-  low: 2953,
-  medium: 2331,
-  quartile: 1663,
-  high: 1273,
-};
-
 function levelFor(byteLength: number): EccLevel {
   if (byteLength <= 255) return "high";
   if (byteLength <= 1071) return "medium";
@@ -30,9 +23,6 @@ export async function generate(data: Uint8Array | string, options: GenerateOptio
     throw qrError("ERR_QR_INVALID_ARGUMENT");
   }
   const ecLevel = options.ecLevel ?? levelFor(bytes.length);
-  if (bytes.length > CAPACITY[ecLevel]) {
-    throw qrError("ERR_QR_PAYLOAD_TOO_LARGE");
-  }
   const matrix = await rustGenerate(bytes, { ecLevel, quietZone });
   return {
     size: matrix.size,

@@ -7,16 +7,6 @@ pub enum EccLevel {
 }
 
 impl EccLevel {
-    pub(crate) fn from_rqrr(level: u16) -> Option<Self> {
-        match level {
-            0 => Some(Self::Medium),
-            1 => Some(Self::Low),
-            2 => Some(Self::High),
-            3 => Some(Self::Quartile),
-            _ => None,
-        }
-    }
-
     pub(crate) fn to_qrcode(self) -> qrcode::EcLevel {
         match self {
             Self::Low => qrcode::EcLevel::L,
@@ -56,6 +46,17 @@ pub struct DecodedQr {
     pub ec_level: EccLevel,
     pub version: u8,
     pub corners: [(usize, usize); 4],
+    pub eci: Option<u32>,
+    pub gs1: bool,
+    pub application_indicator: Option<String>,
+    pub structured_append: Option<StructuredAppend>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct StructuredAppend {
+    pub index: u8,
+    pub total: u8,
+    pub parity: u8,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

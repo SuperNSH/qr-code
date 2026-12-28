@@ -1,63 +1,120 @@
-use rqrr::DeQRError;
+use rqrr::BitGrid;
+use rxing::{
+    common::{
+        BitMatrix,
+        reedsolomon::{PredefinedGenericGF, ReedSolomonDecoder},
+    },
+    qrcode::{
+        common::ErrorCorrectionLevel,
+        decoder::{BitMatrixParser, DataBlock},
+    },
+};
 
 use crate::{
     error::{ErrorKind, QrError},
     frame::Frame,
     options::{DecodedQr, EccLevel},
+    payload::{self, Payload},
 };
+
+struct Symbol {
+    payload: Payload,
+    ec_level: EccLevel,
+    version: u8,
+}
 
 pub fn decode_frame(frame: &Frame) -> Result<Vec<DecodedQr>, QrError> {
     match frame.width.checked_mul(frame.height) {
         Some(area) if area > 0 && frame.luma.len() == area => {}
         _ => return Err(QrError::new(ErrorKind::InvalidArgument)),
     }
+    let upright = read_codes(frame, 0);
+    if matches!(&upright, Ok(found) if !found.is_empty()) {
+        return upright;
+    }
+    match read_codes(frame, u8::MAX) {
+        Ok(found) if !found.is_empty() => Ok(found),
+        _ => upright,
+    }
+}
+
+fn read_codes(frame: &Frame, flip: u8) -> Result<Vec<DecodedQr>, QrError> {
     let mut image =
         rqrr::PreparedImage::prepare_from_greyscale(frame.width, frame.height, |x, y| {
-            frame.luma[y * frame.width + x]
+            frame.luma[y * frame.width + x] ^ flip
         });
     let grids = image.detect_grids();
     let mut found = Vec::new();
-    let mut failure: Option<QrError> = None;
+    let mut unread = false;
     for grid in grids {
-        let mut bytes = Vec::new();
-        match grid.decode_to(&mut bytes) {
-            Ok(meta) => match EccLevel::from_rqrr(meta.ecc_level) {
-                Some(ec_level) => found.push(DecodedQr {
-                    text: String::from_utf8_lossy(&bytes).into_owned(),
-                    bytes,
-                    ec_level,
-                    version: meta.version.0 as u8,
-                    corners: [
-                        corner(grid.bounds[0]),
-                        corner(grid.bounds[1]),
-                        corner(grid.bounds[2]),
-                        corner(grid.bounds[3]),
-                    ],
-                }),
-                None => remember(&mut failure, || QrError::new(ErrorKind::DecodeFailed)),
-            },
-            Err(error) => remember(&mut failure, || grid_error(error)),
+        let size = grid.grid.size();
+        let dark = |x: usize, y: usize| grid.grid.bit(y, x);
+        match read_symbol(size, dark).or_else(|| read_symbol(size, |x, y| dark(y, x))) {
+            Some(symbol) => found.push(DecodedQr {
+                text: symbol.payload.text,
+                bytes: symbol.payload.bytes,
+                ec_level: symbol.ec_level,
+                version: symbol.version,
+                corners: [
+                    corner(grid.bounds[0]),
+                    corner(grid.bounds[1]),
+                    corner(grid.bounds[2]),
+                    corner(grid.bounds[3]),
+                ],
+                eci: symbol.payload.eci,
+                gs1: symbol.payload.gs1,
+                application_indicator: symbol.payload.application_indicator,
+                structured_append: symbol.payload.structured_append,
+            }),
+            None => unread = true,
         }
     }
-    if found.is_empty() {
-        failure.map_or(Ok(found), Err)
+    if found.is_empty() && unread {
+        Err(QrError::new(ErrorKind::DecodeFailed))
     } else {
         Ok(found)
     }
 }
 
-fn remember(failure: &mut Option<QrError>, make: impl FnOnce() -> QrError) {
-    if failure.is_none() {
-        *failure = Some(make());
+fn read_symbol(size: usize, dark: impl Fn(usize, usize) -> bool) -> Option<Symbol> {
+    let side = u32::try_from(size).ok()?;
+    let mut matrix = BitMatrix::new(side, side).ok()?;
+    for y in 0..side {
+        for x in 0..side {
+            if dark(x as usize, y as usize) {
+                matrix.set(x, y);
+            }
+        }
     }
-}
-
-fn grid_error(error: DeQRError) -> QrError {
-    match error {
-        DeQRError::DataOverflow => QrError::new(ErrorKind::PayloadTooLarge),
-        DeQRError::IoError => QrError::new(ErrorKind::Backend),
-        _ => QrError::new(ErrorKind::DecodeFailed),
+    let mut parser = BitMatrixParser::new(matrix).ok()?;
+    let version = parser.readVersion().ok()?;
+    let level = parser
+        .readFormatInformation()
+        .ok()?
+        .getErrorCorrectionLevel();
+    let codewords = parser.readCodewords().ok()?;
+    let blocks = DataBlock::getDataBlocks(&codewords, version, level).ok()?;
+    let corrector = ReedSolomonDecoder::new(PredefinedGenericGF::QrCodeField256.into());
+    let mut data = Vec::new();
+    for block in &blocks {
+        let mut words = block.getCodewords().to_vec();
+        let kept = block.getNumDataCodewords() as usize;
+        let spare = i32::try_from(words.len().checked_sub(kept)?).ok()?;
+        corrector.decode(&mut words, spare).ok()?;
+        data.extend_from_slice(&words[..kept]);
     }
+    let number = version.getVersionNumber();
+    Some(Symbol {
+        payload: payload::parse(&data, number)?,
+        ec_level: match level {
+            ErrorCorrectionLevel::L => EccLevel::Low,
+            ErrorCorrectionLevel::M => EccLevel::Medium,
+            ErrorCorrectionLevel::Q => EccLevel::Quartile,
+            ErrorCorrectionLevel::H => EccLevel::High,
+            ErrorCorrectionLevel::Invalid => return None,
+        },
+        version: u8::try_from(number).ok()?,
+    })
 }
 
 fn corner(point: rqrr::Point) -> (usize, usize) {
@@ -172,7 +229,7 @@ mod tests {
             let frame = source.next_frame().await.expect("one frame");
             let found = decode_frame(&frame).expect("decodes");
             assert_eq!(found[0].bytes, payload);
-            assert_eq!(found[0].text, String::from_utf8_lossy(&payload));
+            assert_eq!(found[0].text, "\u{ff}\u{fe}\0\u{80}");
         });
     }
 }

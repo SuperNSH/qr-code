@@ -10,14 +10,20 @@ readme = "README.md"
 keywords = ["nshm", "nsh", "qr-code", "qrcode", "scanner"]
 include = ["/Cargo.toml", "/LICENSE", "/README.md", "/nsh.json", "/src/**", "/tsx/**"]
 
-[package.metadata.nsh.ios.infoPlist]
+[package.metadata.nsh.features.camera.ios.infoPlist]
 NSCameraUsageDescription = "Scan QR codes with the camera."
 
-[package.metadata.nsh.macos.infoPlist]
+[package.metadata.nsh.features.camera.macos.infoPlist]
 NSCameraUsageDescription = "Scan QR codes with the camera."
 
-[package.metadata.nsh.android]
+[package.metadata.nsh.features.camera.macos.entitlements]
+"com.apple.security.device.camera" = true
+
+[package.metadata.nsh.features.camera.android]
 permissions = ["android.permission.CAMERA"]
+
+[features]
+camera = []
 
 [workspace]
 exclude = ["examples"]
@@ -30,18 +36,28 @@ path = "src/lib.rs"
 [dependencies]
 nsh-core = "0.11.1"
 thiserror = "2"
-tokio = { version = "1", default-features = false, features = ["sync", "time", "macros"] }
+tokio = { version = "1", default-features = false, features = ["sync", "time", "macros", "rt"] }
 rqrr = { version = "0.11", default-features = false }
+rxing = { version = "0.9", default-features = false, features = ["qrcode", "decoders", "encoding_rs"] }
+encoding_rs = "0.8"
+codepage-437 = "0.1"
 qrcode = { version = "0.14", default-features = false, features = ["svg"] }
 
 [target.'cfg(target_vendor = "apple")'.dependencies]
 objc2-av-foundation = { version = "0.3", default-features = false, features = ["std", "AVCaptureDevice", "AVMediaFormat", "block2"] }
 block2 = { version = "0.6", default-features = false, features = ["std"] }
 objc2 = { version = "0.6", default-features = false, features = ["std"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSBundle", "NSString"] }
 
 [target.'cfg(target_os = "android")'.dependencies]
-jni = "0.22"
-ndk-context = "0.1"
+nsh-platform-android = { version = "0.11.1", default-features = false }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+zbus = { version = "6.9", default-features = false, features = ["default-rt"] }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+windows = { version = "0.62", features = ["Security_Authorization_AppCapabilityAccess", "Win32_Foundation", "Win32_Storage_Packaging_Appx", "Win32_System_Registry"] }
+windows-future = { version = "0.3", features = ["std"] }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 # why: NSH 0.11.0's web runtime requires wasm-bindgen 0.2.129 exactly and fails the build on newer patch versions.
@@ -50,7 +66,13 @@ wasm-bindgen-futures = "=0.4.79"
 js-sys = "=0.3.106"
 web-sys = { version = "=0.3.106", features = ["Window", "Navigator", "MediaDevices", "MediaStreamConstraints", "MediaStream", "MediaStreamTrack", "Permissions", "PermissionStatus", "PermissionState"] }
 
-[dev-dependencies]
+[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
 nsh-engine = { version = "0.11.1", default-features = false }
 nsh-testing = { version = "0.11.1", default-features = false }
 tokio = { version = "1", default-features = false, features = ["rt", "time", "macros", "test-util"] }
+
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+zbus = { version = "6.9", default-features = false, features = ["default-rt", "service"] }
+
+[target.'cfg(target_arch = "wasm32")'.dev-dependencies]
+wasm-bindgen-test = "=0.3.79"

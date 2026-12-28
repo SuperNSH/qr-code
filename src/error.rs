@@ -7,6 +7,7 @@ pub enum ErrorKind {
     PayloadTooLarge,
     InvalidArgument,
     PermissionDenied,
+    NotDeclared,
     Unsupported,
     AlreadyRunning,
     Cancelled,
@@ -57,6 +58,7 @@ impl ErrorKind {
             ErrorKind::PayloadTooLarge => "ERR_QR_PAYLOAD_TOO_LARGE",
             ErrorKind::InvalidArgument => "ERR_QR_INVALID_ARGUMENT",
             ErrorKind::PermissionDenied => "ERR_QR_PERMISSION_DENIED",
+            ErrorKind::NotDeclared => "ERR_QR_NOT_DECLARED",
             ErrorKind::Unsupported => "ERR_QR_UNSUPPORTED",
             ErrorKind::AlreadyRunning => "ERR_QR_ALREADY_RUNNING",
             ErrorKind::Cancelled => "ERR_QR_CANCELLED",
@@ -81,9 +83,11 @@ impl ErrorKind {
             ErrorKind::PermissionDenied => {
                 "Camera permission was denied. Grant it in the system settings."
             }
+            ErrorKind::NotDeclared => {
+                "The app does not declare camera access. Turn on the camera feature of nsh-qr-code."
+            }
             ErrorKind::Unsupported => {
-                "No camera is registered on this platform yet; live frames come from the camera \
-                 repo."
+                "No camera frame source is available, so there is nothing to scan."
             }
             ErrorKind::AlreadyRunning => {
                 "A scan is already running. Stop it before starting another."
@@ -106,11 +110,12 @@ impl fmt::Display for ErrorKind {
 mod tests {
     use super::*;
 
-    const ALL_KINDS: [(ErrorKind, &str); 10] = [
+    const ALL_KINDS: [(ErrorKind, &str); 11] = [
         (ErrorKind::DecodeFailed, "ERR_QR_DECODE_FAILED"),
         (ErrorKind::PayloadTooLarge, "ERR_QR_PAYLOAD_TOO_LARGE"),
         (ErrorKind::InvalidArgument, "ERR_QR_INVALID_ARGUMENT"),
         (ErrorKind::PermissionDenied, "ERR_QR_PERMISSION_DENIED"),
+        (ErrorKind::NotDeclared, "ERR_QR_NOT_DECLARED"),
         (ErrorKind::Unsupported, "ERR_QR_UNSUPPORTED"),
         (ErrorKind::AlreadyRunning, "ERR_QR_ALREADY_RUNNING"),
         (ErrorKind::Cancelled, "ERR_QR_CANCELLED"),

@@ -67,8 +67,7 @@ fn decode_non_utf8_keeps_bytes() {
     let decoded = decode_frame(&frame).expect("the code decodes");
     assert_eq!(decoded.len(), 1);
     assert_eq!(decoded[0].bytes, payload);
-    assert!(decoded[0].text.contains('\u{FFFD}'));
-    assert_eq!(decoded[0].text, String::from_utf8_lossy(&payload));
+    assert_eq!(decoded[0].text, "\u{ff}\u{fe}\0A\u{c3}(");
 }
 
 fn rotate_quarter_turn(frame: &Frame) -> Frame {

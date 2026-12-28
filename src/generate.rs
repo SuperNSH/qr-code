@@ -1,6 +1,8 @@
 use qrcode::{
-    types::QrError as EncodeError,
-    {QrCode, Version},
+    QrCode, Version,
+    bits::Bits,
+    optimize::{Optimizer, Parser, Segment},
+    types::{Mode, QrError as EncodeError},
 };
 
 use crate::{
@@ -18,8 +20,7 @@ pub fn generate(data: &[u8], options: &GenerateOptions) -> Result<QrMatrix, QrEr
         return Err(QrError::new(ErrorKind::InvalidArgument));
     }
     let ec_level = options.ec_level.unwrap_or_else(|| auto_ecc(data.len()));
-    let code =
-        QrCode::with_error_correction_level(data, ec_level.to_qrcode()).map_err(encode_error)?;
+    let code = encode(data, ec_level.to_qrcode()).map_err(encode_error)?;
     let version = match code.version() {
         Version::Normal(version) => version as u8,
         Version::Micro(_) => return Err(QrError::new(ErrorKind::Backend)),
@@ -36,6 +37,34 @@ pub fn generate(data: &[u8], options: &GenerateOptions) -> Result<QrMatrix, QrEr
         version,
         options.quiet_zone,
     ))
+}
+
+// why: qrcode's own picker writes byte pairs that look like Shift JIS as Kanji, which readers show as other text.
+fn encode(data: &[u8], level: qrcode::EcLevel) -> Result<QrCode, EncodeError> {
+    let segments: Vec<Segment> = Parser::new(data)
+        .map(|segment| match segment.mode {
+            Mode::Kanji => Segment {
+                mode: Mode::Byte,
+                ..segment
+            },
+            _ => segment,
+        })
+        .collect();
+    for number in 1..=40 {
+        let version = Version::Normal(number);
+        let chosen: Vec<Segment> = Optimizer::new(segments.iter().copied(), version).collect();
+        let length: usize = chosen
+            .iter()
+            .map(|segment| segment.encoded_len(version))
+            .sum();
+        let mut bits = Bits::new(version);
+        if length <= bits.max_len(level)? {
+            bits.push_segments(data, chosen.into_iter())?;
+            bits.push_terminator(level)?;
+            return QrCode::with_bits(bits, level);
+        }
+    }
+    Err(EncodeError::DataTooLong)
 }
 
 pub(crate) fn auto_ecc(len: usize) -> EccLevel {

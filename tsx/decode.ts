@@ -14,6 +14,16 @@ export interface DecodedQr {
   ecLevel: EccLevel;
   version: number;
   corners: [QrPoint, QrPoint, QrPoint, QrPoint];
+  eci: number | null;
+  gs1: boolean;
+  applicationIndicator: string | null;
+  structuredAppend: StructuredAppend | null;
+}
+
+export interface StructuredAppend {
+  index: number;
+  total: number;
+  parity: number;
 }
 
 export async function decodeFrame(frame: Frame): Promise<DecodedQr[]> {

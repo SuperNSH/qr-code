@@ -1,5 +1,7 @@
 use std::{
+    future::poll_fn,
     sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError},
+    task::Poll,
     time::Duration,
 };
 
@@ -9,8 +11,9 @@ use crate::{
     backend::{Backend, PermissionState},
     decode::decode_frame,
     error::{ErrorKind, QrError},
-    frame::FrameSource,
+    frame::{Frame, FrameSource},
     options::{DecodedQr, ScanOptions},
+    time,
 };
 
 type Answer = Result<DecodedQr, QrError>;
@@ -86,26 +89,16 @@ impl QrScanner {
                 shared: Arc::clone(&self.shared),
                 generation,
                 source: None,
-                armed: true,
             }
         };
-        #[cfg(not(target_arch = "wasm32"))]
         let answer = match options.timeout {
             Some(timeout) => tokio::select! {
                 answer = self.scan_frames(&mut receiver, &mut owner) => answer,
-                _ = tokio::time::sleep(timeout) => Err(QrError::new(ErrorKind::Timeout)),
+                () = time::sleep(timeout) => Err(QrError::new(ErrorKind::Timeout)),
             },
             None => self.scan_frames(&mut receiver, &mut owner).await,
         };
-        #[cfg(target_arch = "wasm32")]
-        let answer = self.scan_frames(&mut receiver, &mut owner).await;
-        owner.armed = false;
-        if matches!(&answer, Err(error) if error.kind() == ErrorKind::Timeout)
-            && let Some(source) = owner.source.take()
-        {
-            source.cancel();
-        }
-        free_gate(&self.shared, owner.generation);
+        owner.finish();
         answer
     }
 
@@ -114,10 +107,20 @@ impl QrScanner {
         receiver: &mut oneshot::Receiver<Answer>,
         owner: &mut Owner,
     ) -> Answer {
-        let source = match self.shared.backend.frame_source().await {
-            Ok(Some(source)) => source,
-            Ok(None) => return Err(QrError::new(ErrorKind::Unsupported)),
-            Err(error) => return Err(error),
+        let mut opening = self.shared.backend.frame_source();
+        let source = tokio::select! {
+            biased;
+            stopped = &mut *receiver => {
+                let late = poll_fn(|context| Poll::Ready(opening.as_mut().poll(context))).await;
+                if let Poll::Ready(Ok(Some(source))) = late {
+                    source.cancel();
+                }
+                return answer_of(stopped);
+            }
+            opened = &mut opening => match opened? {
+                Some(source) => source,
+                None => return Err(QrError::new(ErrorKind::Unsupported)),
+            },
         };
         {
             let mut gate = self.shared.gate();
@@ -132,13 +135,14 @@ impl QrScanner {
         owner.source = Some(Arc::clone(&source));
         tokio::select! {
             answer = scan_source(&source) => answer,
-            answer = receiver => answer.unwrap_or_else(|_| Err(QrError::new(ErrorKind::Backend))),
+            stopped = receiver => answer_of(stopped),
         }
     }
 
     pub async fn stop(&self) -> Result<bool, QrError> {
         let (waiting, source) = {
             let mut gate = self.shared.gate();
+            gate.busy = false;
             (gate.waiting.take(), gate.source.take())
         };
         if let Some(source) = source {
@@ -154,6 +158,10 @@ impl QrScanner {
     }
 }
 
+fn answer_of(stopped: Result<Answer, oneshot::error::RecvError>) -> Answer {
+    stopped.unwrap_or_else(|_| Err(QrError::new(ErrorKind::Backend)))
+}
+
 impl Default for QrScanner {
     fn default() -> Self {
         Self::new()
@@ -162,44 +170,60 @@ impl Default for QrScanner {
 
 async fn scan_source(source: &Arc<dyn FrameSource>) -> Answer {
     loop {
-        let frame = match source.next_frame().await {
-            Ok(frame) => frame,
+        let frame = source.next_frame().await?;
+        match decode_elsewhere(frame).await {
+            Ok(found) => {
+                if let Some(first) = found.into_iter().next() {
+                    return Ok(first);
+                }
+            }
+            Err(error) if error.kind() == ErrorKind::DecodeFailed => {}
             Err(error) => return Err(error),
-        };
-        if let Ok(found) = decode_frame(&frame)
-            && let Some(first) = found.into_iter().next()
-        {
-            return Ok(first);
         }
+        time::yield_now().await;
     }
 }
 
-fn free_gate(shared: &Shared, generation: u64) {
-    let mut gate = shared.gate();
-    let mine = matches!(&gate.waiting, Some((id, _)) if *id == generation);
-    if mine || (gate.waiting.is_none() && gate.busy) {
-        gate.waiting = None;
-        gate.source = None;
-        gate.busy = false;
+pub(crate) async fn decode_elsewhere(frame: Frame) -> Result<Vec<DecodedQr>, QrError> {
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Ok(runtime) = tokio::runtime::Handle::try_current() {
+        return runtime
+            .spawn_blocking(move || decode_frame(&frame))
+            .await
+            .unwrap_or_else(|_| Err(QrError::new(ErrorKind::Backend)));
     }
+    decode_frame(&frame)
 }
 
 struct Owner {
     shared: Arc<Shared>,
     generation: u64,
     source: Option<Arc<dyn FrameSource>>,
-    armed: bool,
+}
+
+impl Owner {
+    fn finish(&mut self) {
+        let owned = {
+            let mut gate = self.shared.gate();
+            let mine = matches!(&gate.waiting, Some((id, _)) if *id == self.generation);
+            if mine {
+                gate.waiting = None;
+                gate.source = None;
+                gate.busy = false;
+            }
+            mine
+        };
+        if let Some(source) = self.source.take()
+            && owned
+        {
+            source.cancel();
+        }
+    }
 }
 
 impl Drop for Owner {
     fn drop(&mut self) {
-        if !self.armed {
-            return;
-        }
-        if let Some(source) = self.source.take() {
-            source.cancel();
-        }
-        free_gate(&self.shared, self.generation);
+        self.finish();
     }
 }
 

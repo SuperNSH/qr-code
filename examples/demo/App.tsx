@@ -10,6 +10,8 @@ const PAYLOADS = [
 
 const backend = memoryBackend();
 const scanner = new QrScanner({ backend });
+const camera = new QrScanner();
+const access = signal("Camera access: not asked");
 const selected = signal(0);
 const attempt = signal(0);
 const preview = signal<string[]>([]);
@@ -67,6 +69,14 @@ async function run() {
   }
 }
 
+async function askForCamera() {
+  try {
+    access.set(`Camera access: ${await camera.requestCameraPermission()}`);
+  } catch (error) {
+    access.set(`Camera access: ${asQrError(error).code}`);
+  }
+}
+
 function App() {
   effect(() => {
     selected();
@@ -118,6 +128,15 @@ function App() {
       >
         Draw and decode again
       </Text>
+      <Text
+        testID="camera"
+        role="button"
+        onPress={() => void askForCamera()}
+        class="self-start rounded-(--radius) bg-muted px-3 py-2"
+      >
+        Ask for camera access
+      </Text>
+      <Text testID="access" class="text-sm opacity-70">{access()}</Text>
     </View>
   );
 }

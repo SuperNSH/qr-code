@@ -14,6 +14,12 @@ test("generate_rejects_payload_too_large", async () => {
   );
 });
 
+test("generate_takes_what_the_encoder_takes", async () => {
+  const digits = await generate("7".repeat(7089), { ecLevel: "low" });
+  expect(digits.version).toBe(40);
+  expect((await generate("7".repeat(2954))).ecLevel).toBe("low");
+});
+
 test("generate_picks_ec_by_payload_length", async () => {
   const cases: [number, EccLevel][] = [
     [1, "high"],
