@@ -208,14 +208,14 @@ jobs:
       - name: Add a virtual camera
         run: |
           sudo apt-get install -y "linux-modules-extra-$(uname -r)" || echo "no extra modules package for $(uname -r)"
-          sudo apt-get install -y "linux-headers-$(uname -r)"
+          sudo apt-get install -y "linux-headers-$(uname -r)" ffmpeg gstreamer1.0-plugins-base gstreamer1.0-plugins-good
           git init -q "$RUNNER_TEMP/v4l2loopback"
           cd "$RUNNER_TEMP/v4l2loopback"
           git fetch -q --depth 1 https://github.com/v4l2loopback/v4l2loopback 0f9ee86760b7f2bea174b7e3e7a1d38845da0ab4
           git checkout -q FETCH_HEAD
           make
           sudo modprobe videodev
-          sudo insmod ./v4l2loopback.ko video_nr=0
+          sudo insmod ./v4l2loopback.ko video_nr=0 exclusive_caps=1
           sudo udevadm settle
           ls -l /dev/video*
       - name: A camera this user may not open reads as denied
@@ -233,6 +233,9 @@ jobs:
         env:
           QR_EXPECT_CHECK: granted
           QR_EXPECT_REQUEST: granted
+      - name: The scanner reads a code the virtual camera shows
+        if: ${{ !cancelled() }}
+        run: cargo test -p nsh-qr-code --features camera --test linux_camera -- --ignored
       - name: A sandboxed app asks the camera portal
         if: ${{ !cancelled() }}
         run: dbus-run-session -- cargo test -p nsh-qr-code --test linux_portal -- --ignored
