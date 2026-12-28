@@ -333,6 +333,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           brew tap wix/brew
+          brew trust --formula wix/brew/applesimutils
           brew install applesimutils
           udid=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print([x["udid"] for k,v in sorted(d.items(), reverse=True) if ".iOS-" in k for x in v if x["name"].startswith("iPhone")][0])')
           xcrun simctl boot "$udid"
