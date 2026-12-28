@@ -1802,9 +1802,9 @@ dependencies = [
 
 [[package]]
 name = "nsh-camera"
-version = "0.6.0"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ffee6b996aa916dc32b99129d8e0e6e813b174093398ad36d80ff0ef6b490057"
+checksum = "39c60ab1b9da882c98d1ef00545bd704d31b34afc791e8b5e743d5e0196b8930"
 dependencies = [
  "block2",
  "dispatch2",
