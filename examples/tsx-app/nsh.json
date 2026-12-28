@@ -7,6 +7,6 @@
   "capabilities": {},
   "dependencies": {
     "nsh-qr-code": { "path": "../..", "features": ["camera"] },
-    "nsh-camera": { "git": "https://github.com/SuperNSH/camera", "rev": "3db223f3971ac1ec28b42092ee6f971e723b9b62" }
+    "nsh-camera": "^0.6"
   }
 }
