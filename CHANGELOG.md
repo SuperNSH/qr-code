@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.7.1] - 2026-12-30
+
+- Require NSH 0.12.0.
+
 ## [0.7.0] - 2026-12-28
 
 - New: scan with the camera. With the `camera` feature, `register_camera` and `CameraFrames` in Rust, and `registerCamera` and `cameraFrames` from `nsh-qr-code/camera` in TSX, let `scan()` read a camera opened with `nsh-camera`. This works on macOS, iOS, Android, Windows and Linux. `nsh-camera` has no web backend.
