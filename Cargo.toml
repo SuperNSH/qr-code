@@ -22,7 +22,7 @@ name = "nsh_qr_code"
 path = "src/lib.rs"
 
 [dependencies]
-nsh-core = "0.11.1"
+nsh-core = "0.12.0"
 nsh-camera = { version = "0.6.1", default-features = false, optional = true }
 thiserror = "2"
 tokio = { version = "1", default-features = false, features = ["sync", "time", "macros", "rt"] }
@@ -39,7 +39,7 @@ objc2 = { version = "0.6", default-features = false, features = ["std"] }
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSBundle", "NSString"] }
 
 [target.'cfg(target_os = "android")'.dependencies]
-nsh-platform-android = { version = "0.11.1", default-features = false }
+nsh-platform-android = { version = "0.12.0", default-features = false }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 zbus = { version = "6.9", default-features = false, features = ["default-rt"] }
@@ -56,8 +56,8 @@ js-sys = "=0.3.106"
 web-sys = { version = "=0.3.106", features = ["Window", "Navigator", "MediaDevices", "MediaStreamConstraints", "MediaStream", "MediaStreamTrack", "Permissions", "PermissionStatus", "PermissionState"] }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
-nsh-engine = { version = "0.11.1", default-features = false }
-nsh-testing = { version = "0.11.1", default-features = false }
+nsh-engine = { version = "0.12.0", default-features = false }
+nsh-testing = { version = "0.12.0", default-features = false }
 tokio = { version = "1", default-features = false, features = ["rt", "time", "macros", "test-util"] }
 
 [target.'cfg(target_os = "linux")'.dev-dependencies]
